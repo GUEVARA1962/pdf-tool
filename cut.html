@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDFカッター</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PDF.js for rendering PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- jsPDF for creating new PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+      /* カスタムスクロールバー */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden font-sans"
+  >
+    <!-- Header -->
+    <header
+      class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm z-20"
+    >
+      <div class="flex items-center gap-2">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-6 w-6 text-blue-600"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"
+          />
+        </svg>
+        <h1 class="text-xl font-bold text-slate-700">PDFカッター</h1>
+      </div>
+      <div id="header-actions" class="hidden">
+        <button
+          id="btn-add-stock"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm transition-colors flex items-center gap-2"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
+          切り出してリストに追加
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 relative overflow-hidden flex flex-col">
+      <!-- 1. Upload View -->
+      <div
+        id="upload-view"
+        class="absolute inset-0 flex items-center justify-center p-6 bg-slate-50 z-10 transition-opacity"
+      >
+        <label
+          for="file-input"
+          class="flex flex-col items-center justify-center w-full max-w-2xl h-80 border-4 border-slate-300 border-dashed rounded-2xl cursor-pointer bg-white hover:bg-slate-50 transition-colors shadow-sm group"
+        >
+          <div class="flex flex-col items-center justify-center pt-5 pb-6">
+            <svg
+              class="w-16 h-16 mb-4 text-slate-400 group-hover:text-blue-500 transition-colors"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              ></path>
+            </svg>
+            <p class="mb-2 text-xl text-slate-600 font-semibold">
+              <span class="text-blue-600">クリック</span> してPDFをアップロード
+            </p>
+            <p class="text-sm text-slate-500">
+              または、ここにPDFファイルをドロップしてください
+            </p>
+          </div>
+          <input
+            id="file-input"
+            type="file"
+            accept="application/pdf"
+            class="hidden"
+          />
+        </label>
+      </div>
+
+      <!-- 2. Editor View -->
+      <div id="editor-view" class="hidden flex-col h-full w-full">
+        <!-- 上部: ワークスペース -->
+        <div class="flex-1 flex flex-col min-h-0 relative">
+          <!-- Toolbar -->
+          <div
+            class="bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center justify-center gap-6 text-sm flex-none"
+          >
+            <!-- Zoom Controls -->
+            <div
+              class="flex items-center bg-white rounded-md shadow-sm border border-slate-200"
+            >
+              <button
+                id="btn-zoom-out"
+                class="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors rounded-l-md"
+                title="縮小"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"
+                  />
+                </svg>
+              </button>
+              <span
+                id="zoom-info"
+                class="px-3 font-medium text-slate-600 border-x border-slate-100 min-w-[4rem] text-center"
+                >100%</span
+              >
+              <button
+                id="btn-zoom-in"
+                class="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors rounded-r-md"
+                title="拡大"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Page Navigation -->
+            <div
+              class="flex items-center bg-white rounded-md shadow-sm border border-slate-200"
+            >
+              <button
+                id="btn-prev"
+                class="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors rounded-l-md disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-slate-600"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+              <span
+                class="px-3 font-medium text-slate-600 border-x border-slate-100"
+              >
+                ページ <span id="page-num">1</span> /
+                <span id="page-count">1</span>
+              </span>
+              <button
+                id="btn-next"
+                class="p-2 text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors rounded-r-md disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-slate-600"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div class="text-slate-500 font-medium ml-4 hidden sm:block">
+              💡 ドラッグで範囲を指定し、右上の「追加」ボタンを押してください
+            </div>
+          </div>
+
+          <!-- Canvas Workspace -->
+          <div
+            id="canvas-container"
+            class="flex-1 overflow-auto bg-slate-200/80 p-8 flex justify-center items-start"
+          >
+            <div
+              id="page-wrapper"
+              class="relative shadow-xl bg-white select-none cursor-crosshair ring-1 ring-slate-300"
+              style="touch-action: none; transform-origin: top left"
+            >
+              <canvas id="pdf-canvas" class="block"></canvas>
+              <div
+                id="selection-box"
+                class="absolute border-2 border-blue-500 bg-blue-500/20 hidden pointer-events-none z-10 box-border"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下部: ストックリストエリア -->
+        <div
+          id="stock-area"
+          class="h-56 bg-white border-t border-slate-300 p-4 flex flex-col shadow-[0_-4px_10px_-2px_rgba(0,0,0,0.1)] z-20 flex-none"
+        >
+          <div class="flex justify-between items-center mb-3">
+            <h2
+              class="text-base font-bold text-slate-700 flex items-center gap-2"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5 text-slate-500"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4 6h16M4 10h16M4 14h16M4 18h16"
+                />
+              </svg>
+              切り出しリスト (<span id="stock-count">0</span>件)
+            </h2>
+            <button
+              id="btn-export-all"
+              disabled
+              class="bg-green-600 hover:bg-green-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-5 py-2 rounded-lg font-medium shadow-sm transition-colors flex items-center gap-2"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M3 5a2 2 0 012-2h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm11 1H6v8l4-2 4 2V6z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              すべての画像を1つのPDFで保存
+            </button>
+          </div>
+          <div
+            id="stock-list"
+            class="flex-1 flex gap-4 overflow-x-auto overflow-y-hidden pb-2 items-center bg-slate-50 p-2 rounded-lg border border-slate-200"
+          >
+            <div class="text-slate-400 text-sm italic w-full text-center">
+              切り出された領収書がここに並びます
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. Action Modal (全体保存後のアクション) -->
+    <div
+      id="action-modal"
+      class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 items-center justify-center p-4"
+    >
+      <div
+        class="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 transform scale-100 transition-transform"
+      >
+        <div
+          class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4"
+        >
+          <svg
+            class="h-6 w-6 text-green-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        </div>
+        <h3 class="text-lg leading-6 font-bold text-slate-900 text-center mb-2">
+          PDFの保存が完了しました！
+        </h3>
+        <p class="text-sm text-slate-500 text-center mb-6">
+          切り出しリストの内容が1つのPDFファイルとしてダウンロードされました。<br />
+          リストと元のPDFファイルをクリアして、初期画面に戻りますか？
+        </p>
+        <div class="flex flex-col gap-3">
+          <button
+            id="btn-clear-all"
+            class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-3 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:text-sm transition-colors"
+          >
+            クリアして初期画面に戻る
+          </button>
+          <button
+            id="btn-keep-working"
+            class="w-full inline-flex justify-center rounded-lg border border-slate-300 shadow-sm px-4 py-3 bg-white text-base font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 sm:text-sm transition-colors"
+          >
+            そのまま作業を続ける
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+      // PDF.js worker setup
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      // Elements
+      const uploadView = document.getElementById("upload-view");
+      const editorView = document.getElementById("editor-view");
+      const fileInput = document.getElementById("file-input");
+      const headerActions = document.getElementById("header-actions");
+
+      const canvas = document.getElementById("pdf-canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const pageWrapper = document.getElementById("page-wrapper");
+      const selectionBox = document.getElementById("selection-box");
+
+      const btnPrev = document.getElementById("btn-prev");
+      const btnNext = document.getElementById("btn-next");
+      const pageNumSpan = document.getElementById("page-num");
+      const pageCountSpan = document.getElementById("page-count");
+      const zoomInfo = document.getElementById("zoom-info");
+
+      const stockListEl = document.getElementById("stock-list");
+      const stockCountEl = document.getElementById("stock-count");
+      const btnExportAll = document.getElementById("btn-export-all");
+
+      // State
+      let pdfDoc = null;
+      let pageNum = 1;
+      let scale = 1.5; // 初期ズーム (150%)
+      let isSelecting = false;
+      let startX, startY;
+      let currentSelection = null; // {x, y, w, h} (CSSピクセル)
+
+      // ★解像度向上のための倍率設定 (3倍の高解像度で内部的にレンダリング)
+      const OUTPUT_SCALE = 3;
+
+      // ストック画像配列
+      let stockImages = [];
+
+      // --- 1. File Upload & Load PDF ---
+
+      uploadView.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadView.classList.add("bg-blue-50");
+      });
+      uploadView.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        uploadView.classList.remove("bg-blue-50");
+      });
+      uploadView.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadView.classList.remove("bg-blue-50");
+        if (e.dataTransfer.files.length > 0) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          handleFile(e.target.files[0]);
+        }
+      });
+
+      function handleFile(file) {
+        if (file.type !== "application/pdf") {
+          alert("PDFファイルを選択してください。");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const typedarray = new Uint8Array(ev.target.result);
+          loadPDF(typedarray);
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      async function loadPDF(data) {
+        try {
+          pdfDoc = await pdfjsLib.getDocument(data).promise;
+          pageNum = 1;
+
+          // UI切り替え
+          uploadView.classList.add("hidden");
+          editorView.classList.remove("hidden");
+          editorView.classList.add("flex");
+          headerActions.classList.remove("hidden");
+
+          pageCountSpan.textContent = pdfDoc.numPages;
+          renderPage(pageNum);
+        } catch (err) {
+          console.error(err);
+          alert(
+            "PDFの読み込みに失敗しました。パスワード保護されているか、破損している可能性があります。",
+          );
+        }
+      }
+
+      async function renderPage(num) {
+        const page = await pdfDoc.getPage(num);
+        const viewport = page.getViewport({ scale: scale });
+
+        // ★CSS上の表示サイズ（論理ピクセル）
+        const displayWidth = Math.floor(viewport.width);
+        const displayHeight = Math.floor(viewport.height);
+
+        // ★実際のCanvasの解像度サイズ（物理ピクセル = 高解像度）
+        canvas.width = displayWidth * OUTPUT_SCALE;
+        canvas.height = displayHeight * OUTPUT_SCALE;
+
+        // CSSで縮小して表示させることで、Retinaディスプレイのように高精細にする
+        canvas.style.width = displayWidth + "px";
+        canvas.style.height = displayHeight + "px";
+
+        pageWrapper.style.width = displayWidth + "px";
+        pageWrapper.style.height = displayHeight + "px";
+
+        // 選択状態のリセット
+        selectionBox.classList.add("hidden");
+        currentSelection = null;
+
+        // スケール変換を適用して高解像度でレンダリング
+        const transform = [OUTPUT_SCALE, 0, 0, OUTPUT_SCALE, 0, 0];
+
+        const renderContext = {
+          canvasContext: ctx,
+          transform: transform,
+          viewport: viewport,
+        };
+        await page.render(renderContext).promise;
+
+        // UI更新
+        pageNumSpan.textContent = num;
+        zoomInfo.textContent = Math.round((scale * 100) / 1.5) + "%";
+
+        btnPrev.disabled = num <= 1;
+        btnNext.disabled = num >= pdfDoc.numPages;
+      }
+
+      // --- Navigation & Zoom ---
+      btnPrev.addEventListener("click", () => {
+        if (pageNum <= 1) return;
+        pageNum--;
+        renderPage(pageNum);
+      });
+
+      btnNext.addEventListener("click", () => {
+        if (pageNum >= pdfDoc.numPages) return;
+        pageNum++;
+        renderPage(pageNum);
+      });
+
+      document.getElementById("btn-zoom-in").addEventListener("click", () => {
+        if (scale >= 4.0) return;
+        scale += 0.25;
+        renderPage(pageNum);
+      });
+
+      document.getElementById("btn-zoom-out").addEventListener("click", () => {
+        if (scale <= 0.5) return;
+        scale -= 0.25;
+        renderPage(pageNum);
+      });
+
+      // --- 2. Mouse/Touch Selection Logic ---
+
+      function getRelativePos(e) {
+        const rect = pageWrapper.getBoundingClientRect();
+        let clientX, clientY;
+        if (e.touches && e.touches.length > 0) {
+          clientX = e.touches[0].clientX;
+          clientY = e.touches[0].clientY;
+        } else {
+          clientX = e.clientX;
+          clientY = e.clientY;
+        }
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top,
+        };
+      }
+
+      function startSelect(e) {
+        if (e.type === "mousedown" && e.button !== 0) return;
+
+        isSelecting = true;
+        const pos = getRelativePos(e);
+        startX = pos.x;
+        startY = pos.y;
+
+        selectionBox.style.left = startX + "px";
+        selectionBox.style.top = startY + "px";
+        selectionBox.style.width = "0px";
+        selectionBox.style.height = "0px";
+        selectionBox.classList.remove("hidden");
+      }
+
+      function moveSelect(e) {
+        if (!isSelecting) return;
+        if (e.type === "touchmove") e.preventDefault();
+
+        const pos = getRelativePos(e);
+        const x = Math.min(pos.x, startX);
+        const y = Math.min(pos.y, startY);
+        const w = Math.abs(pos.x - startX);
+        const h = Math.abs(pos.y - startY);
+
+        // CSS論理サイズ内ではみ出さないように制限
+        const displayW = parseFloat(pageWrapper.style.width);
+        const displayH = parseFloat(pageWrapper.style.height);
+
+        const boundedX = Math.max(0, x);
+        const boundedY = Math.max(0, y);
+        const boundedW = Math.min(w, displayW - boundedX);
+        const boundedH = Math.min(h, displayH - boundedY);
+
+        selectionBox.style.left = boundedX + "px";
+        selectionBox.style.top = boundedY + "px";
+        selectionBox.style.width = boundedW + "px";
+        selectionBox.style.height = boundedH + "px";
+
+        // 保持するのはCSS論理サイズでの座標
+        currentSelection = {
+          x: boundedX,
+          y: boundedY,
+          w: boundedW,
+          h: boundedH,
+        };
+      }
+
+      function endSelect(e) {
+        isSelecting = false;
+      }
+
+      pageWrapper.addEventListener("mousedown", startSelect);
+      pageWrapper.addEventListener("touchstart", startSelect, {
+        passive: false,
+      });
+
+      pageWrapper.addEventListener("mousemove", moveSelect);
+      pageWrapper.addEventListener("touchmove", moveSelect, { passive: false });
+
+      window.addEventListener("mouseup", endSelect);
+      window.addEventListener("touchend", endSelect);
+
+      // --- 3. Crop and Add to Stock ---
+
+      document.getElementById("btn-add-stock").addEventListener("click", () => {
+        if (
+          !currentSelection ||
+          currentSelection.w < 20 ||
+          currentSelection.h < 20
+        ) {
+          alert("切り出したい領域をドラッグして選択してください。");
+          return;
+        }
+
+        const { x, y, w, h } = currentSelection;
+
+        // ★高解像度Canvasからの切り出し処理
+        // 選択した論理ピクセルにOUTPUT_SCALEを掛けて、物理ピクセルの座標を計算
+        const targetX = x * OUTPUT_SCALE;
+        const targetY = y * OUTPUT_SCALE;
+        const targetW = w * OUTPUT_SCALE;
+        const targetH = h * OUTPUT_SCALE;
+
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = targetW;
+        tempCanvas.height = targetH;
+        const tempCtx = tempCanvas.getContext("2d");
+
+        // 画質補間を有効に
+        tempCtx.imageSmoothingEnabled = true;
+        tempCtx.imageSmoothingQuality = "high";
+
+        // メインキャンバスから高解像度のまま切り出し
+        tempCtx.drawImage(
+          canvas,
+          targetX,
+          targetY,
+          targetW,
+          targetH,
+          0,
+          0,
+          targetW,
+          targetH,
+        );
+
+        // 高画質のJPEGとして取得
+        const imgData = tempCanvas.toDataURL("image/jpeg", 0.95);
+
+        // リストに追加
+        stockImages.push({
+          id: Date.now(),
+          dataUrl: imgData,
+          pdfWidth: w, // 出力時は論理サイズ(表示サイズ)を基準にして大きすぎないようにする
+          pdfHeight: h,
+        });
+
+        // 選択状態をリセット
+        selectionBox.classList.add("hidden");
+        currentSelection = null;
+
+        // リストUIを更新
+        renderStockList();
+
+        // 追加したことを知らせるためにストックエリアまで少しスクロール
+        document
+          .getElementById("stock-area")
+          .scrollIntoView({ behavior: "smooth" });
+      });
+
+      // --- Stock UI Logic ---
+
+      function renderStockList() {
+        stockCountEl.textContent = stockImages.length;
+        btnExportAll.disabled = stockImages.length === 0;
+
+        if (stockImages.length === 0) {
+          stockListEl.innerHTML =
+            '<div class="text-slate-400 text-sm italic w-full text-center">切り出された領収書がここに並びます</div>';
+          return;
+        }
+
+        stockListEl.innerHTML = "";
+
+        stockImages.forEach((item, index) => {
+          const itemDiv = document.createElement("div");
+          itemDiv.className =
+            "relative group flex-shrink-0 border border-slate-300 rounded overflow-hidden h-full max-h-40 w-auto bg-white flex items-center justify-center shadow-sm";
+
+          const img = document.createElement("img");
+          img.src = item.dataUrl;
+          img.className = "h-full w-auto object-contain";
+
+          // ページ番号バッジ
+          const badge = document.createElement("div");
+          badge.className =
+            "absolute top-1 left-1 bg-slate-800/70 text-white text-xs px-2 py-0.5 rounded-full pointer-events-none";
+          badge.textContent = `${index + 1}`;
+
+          // 削除ボタン
+          const delBtn = document.createElement("button");
+          delBtn.className =
+            "absolute top-1 right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow";
+          delBtn.innerHTML =
+            '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>';
+          delBtn.onclick = () => removeStockItem(item.id);
+
+          itemDiv.appendChild(img);
+          itemDiv.appendChild(badge);
+          itemDiv.appendChild(delBtn);
+          stockListEl.appendChild(itemDiv);
+        });
+
+        // 一番右にスクロール
+        stockListEl.scrollLeft = stockListEl.scrollWidth;
+      }
+
+      function removeStockItem(id) {
+        stockImages = stockImages.filter((item) => item.id !== id);
+        renderStockList();
+      }
+
+      // --- 4. Export Combined PDF ---
+
+      btnExportAll.addEventListener("click", () => {
+        if (stockImages.length === 0) return;
+
+        const { jsPDF } = window.jspdf;
+        let pdf = null;
+
+        stockImages.forEach((item, index) => {
+          const w = item.pdfWidth;
+          const h = item.pdfHeight;
+          const orientation = w > h ? "landscape" : "portrait";
+
+          if (index === 0) {
+            // 1ページ目で初期化
+            pdf = new jsPDF({
+              orientation: orientation,
+              unit: "px",
+              format: [w, h],
+            });
+          } else {
+            // 2ページ目以降を追加
+            pdf.addPage([w, h], orientation);
+            pdf.setPage(index + 1);
+          }
+
+          // 取得している画像は高解像度だが、配置サイズは表示時のピクセルサイズ(w, h)にすることで、
+          // PDF上で圧縮され高精細になる
+          pdf.addImage(item.dataUrl, "JPEG", 0, 0, w, h);
+        });
+
+        // ダウンロード実行
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        const timeStr = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
+        pdf.save(`receipts_combined_${dateStr}_${timeStr}.pdf`);
+
+        // 完了モーダルを表示
+        document.getElementById("action-modal").classList.remove("hidden");
+        document.getElementById("action-modal").classList.add("flex");
+      });
+
+      // --- 5. Post Action Modal Logic ---
+
+      document
+        .getElementById("btn-keep-working")
+        .addEventListener("click", () => {
+          // モーダルを閉じるだけ
+          document.getElementById("action-modal").classList.add("hidden");
+          document.getElementById("action-modal").classList.remove("flex");
+        });
+
+      document.getElementById("btn-clear-all").addEventListener("click", () => {
+        // 全て初期化してアップロード画面に戻る
+        document.getElementById("action-modal").classList.add("hidden");
+        document.getElementById("action-modal").classList.remove("flex");
+
+        pdfDoc = null;
+        fileInput.value = "";
+        currentSelection = null;
+        stockImages = [];
+        renderStockList();
+
+        editorView.classList.add("hidden");
+        editorView.classList.remove("flex");
+        headerActions.classList.add("hidden");
+        uploadView.classList.remove("hidden");
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      });
+    </script>
+  </body>
+</html>

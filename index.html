@@ -1,354 +1,701 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PDF編集アプリ</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Inter Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <!-- Font Awesome for PDF icon -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <!-- jsPDF for PDF cutter export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f3f4f6; /* Light gray background */
-            display: flex;
-            justify-content: center;
-            align-items: flex-start; /* Align to top to prevent content overflow */
-            min-height: 100vh;
-            padding: 2rem;
-            box-sizing: border-box;
-        }
-        .container {
-            background-color: #ffffff;
-            border-radius: 1rem; /* Rounded corners */
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Soft shadow */
-            padding: 2.5rem;
-            width: 100%;
-            max-width: 800px;
-            text-align: center;
-        }
-        .drag-area {
-            border: 2px dashed #d1d5db; /* Dashed border */
-            border-radius: 0.75rem; /* Rounded corners */
-            padding: 2rem;
-            margin-top: 1.5rem;
-            background-color: #f9fafb; /* Lighter background for drag area */
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background-color 0.2s ease-in-out;
-        }
-        .drag-area.active {
-            background-color: #e0f2fe; /* Light blue on drag over */
-            border-color: #3b82f6; /* Blue border on drag over */
-        }
-        .file-list {
-            margin-top: 1rem;
-            text-align: left;
-            max-height: 200px; /* Adjusted to accommodate preview area */
-            overflow-y: auto;
-            border: 1px solid #e5e7eb;
-            border-radius: 0.5rem;
-            padding: 0.5rem;
-            background-color: #f9fafb;
-        }
-        .file-list-item {
-            padding: 0.5rem;
-            border-bottom: 1px solid #f3f4f6;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background-color: #ffffff;
-            margin-bottom: 0.25rem;
-            border-radius: 0.375rem;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-            cursor: grab; /* Indicates draggable */
-            transition: all 0.1s ease-in-out;
-        }
-        .file-list-item:last-child {
-            border-bottom: none;
-        }
-        .file-list-item.dragging {
-            opacity: 0.5;
-            border: 2px dashed #3b82f6;
-        }
-        .file-list-item.selected {
-            border: 2px solid #3b82f6; /* Highlight selected item */
-            background-color: #e0f2fe;
-        }
-        .file-list-item-content {
-            display: flex;
-            align-items: center;
-            flex-grow: 1;
-        }
-        .file-preview-thumbnail {
-            width: 40px;
-            height: 40px;
-            min-width: 40px; /* Ensure it doesn't shrink */
-            min-height: 40px; /* Ensure it doesn't shrink */
-            border-radius: 0.375rem;
-            background-color: #e5e7eb;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            margin-right: 0.75rem;
-            font-size: 1.5rem; /* For icon */
-            color: #6b7280; /* For icon */
-        }
-        .file-preview-thumbnail img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-        }
-        .file-info {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-        }
-        .file-info span {
-            font-size: 0.9rem;
-            color: #374151;
-            word-break: break-all; /* Allow long file names to wrap */
-        }
-        .file-info small {
-            font-size: 0.75rem;
-            color: #6b7280;
-        }
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f3f4f6; /* Light gray background */
+        display: flex;
+        justify-content: center;
+        align-items: flex-start; /* Align to top to prevent content overflow */
+        min-height: 100vh;
+        padding: 2rem;
+        box-sizing: border-box;
+      }
+      .container {
+        background-color: #ffffff;
+        border-radius: 1rem; /* Rounded corners */
+        box-shadow:
+          0 10px 15px -3px rgba(0, 0, 0, 0.1),
+          0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Soft shadow */
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 800px;
+        text-align: center;
+      }
+      .drag-area {
+        border: 2px dashed #d1d5db; /* Dashed border */
+        border-radius: 0.75rem; /* Rounded corners */
+        padding: 2rem;
+        margin-top: 1.5rem;
+        background-color: #f9fafb; /* Lighter background for drag area */
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.2s ease-in-out;
+      }
+      .drag-area.active {
+        background-color: #e0f2fe; /* Light blue on drag over */
+        border-color: #3b82f6; /* Blue border on drag over */
+      }
+      .file-list {
+        margin-top: 1rem;
+        text-align: left;
+        max-height: 200px; /* Adjusted to accommodate preview area */
+        overflow-y: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        padding: 0.5rem;
+        background-color: #f9fafb;
+      }
+      .file-list-item {
+        padding: 0.5rem;
+        border-bottom: 1px solid #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background-color: #ffffff;
+        margin-bottom: 0.25rem;
+        border-radius: 0.375rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        cursor: grab; /* Indicates draggable */
+        transition: all 0.1s ease-in-out;
+      }
+      .file-list-item:last-child {
+        border-bottom: none;
+      }
+      .file-list-item.dragging {
+        opacity: 0.5;
+        border: 2px dashed #3b82f6;
+      }
+      .file-list-item.selected {
+        border: 2px solid #3b82f6; /* Highlight selected item */
+        background-color: #e0f2fe;
+      }
+      .file-list-item-content {
+        display: flex;
+        align-items: center;
+        flex-grow: 1;
+      }
+      .file-preview-thumbnail {
+        width: 40px;
+        height: 40px;
+        min-width: 40px; /* Ensure it doesn't shrink */
+        min-height: 40px; /* Ensure it doesn't shrink */
+        border-radius: 0.375rem;
+        background-color: #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        margin-right: 0.75rem;
+        font-size: 1.5rem; /* For icon */
+        color: #6b7280; /* For icon */
+      }
+      .file-preview-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .file-info {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .file-info span {
+        font-size: 0.9rem;
+        color: #374151;
+        word-break: break-all; /* Allow long file names to wrap */
+      }
+      .file-info small {
+        font-size: 0.75rem;
+        color: #6b7280;
+      }
 
-        .remove-file-btn {
-            background-color: #ef4444; /* Red button */
-            color: white;
-            border: none;
-            padding: 0.25rem 0.5rem;
-            border-radius: 0.375rem;
-            cursor: pointer;
-            font-size: 0.75rem;
-            transition: background-color 0.2s;
-            margin-left: 1rem; /* Space from file info */
-            flex-shrink: 0; /* Prevent shrinking */
-        }
-        .remove-file-btn:hover {
-            background-color: #dc2626;
-        }
-        .message-box {
-            margin-top: 1.5rem;
-            padding: 1rem;
-            border-radius: 0.5rem;
-            font-weight: 500;
-            display: none; /* Hidden by default */
-        }
-        .message-box.success {
-            background-color: #d1fae5; /* Green for success */
-            color: #065f46;
-        }
-        .message-box.error {
-            background-color: #fee2e2; /* Red for error */
-            color: #991b1b;
-        }
-        .message-box.info {
-            background-color: #e0f2fe; /* Blue for info */
-            color: #1e40af;
-        }
-        .button-base {
-            color: white;
-            padding: 0.75rem 1.5rem;
-            border-radius: 0.75rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-        .button-base:active {
-            transform: translateY(0);
-        }
-        /* Specific button colors */
-        .button-blue {
-            background-color: #3b82f6; /* Blue */
-        }
-        .button-blue:hover {
-            background-color: #2563eb;
-            transform: translateY(-2px);
-        }
-        .button-green {
-            background-color: #22c55e; /* Green */
-        }
-        .button-green:hover {
-            background-color: #16a34a;
-            transform: translateY(-2px);
-        }
-        .button-purple {
-            background-color: #8b5cf6; /* Purple */
-        }
-        .button-purple:hover {
-            background-color: #7c3aed;
-            transform: translateY(-2px);
-        }
-        .button-orange {
-            background-color: #f97316; /* Orange */
-        }
-        .button-orange:hover {
-            background-color: #ea580c;
-            transform: translateY(-2px);
-        }
+      .remove-file-btn {
+        background-color: #ef4444; /* Red button */
+        color: white;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        cursor: pointer;
+        font-size: 0.75rem;
+        transition: background-color 0.2s;
+        margin-left: 1rem; /* Space from file info */
+        flex-shrink: 0; /* Prevent shrinking */
+      }
+      .remove-file-btn:hover {
+        background-color: #dc2626;
+      }
+      .message-box {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        display: none; /* Hidden by default */
+      }
+      .message-box.success {
+        background-color: #d1fae5; /* Green for success */
+        color: #065f46;
+      }
+      .message-box.error {
+        background-color: #fee2e2; /* Red for error */
+        color: #991b1b;
+      }
+      .message-box.info {
+        background-color: #e0f2fe; /* Blue for info */
+        color: #1e40af;
+      }
+      .button-base {
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background-color 0.2s ease-in-out,
+          transform 0.1s ease-in-out;
+        box-shadow:
+          0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      }
+      .button-base:active {
+        transform: translateY(0);
+      }
+      /* Specific button colors */
+      .button-blue {
+        background-color: #3b82f6; /* Blue */
+      }
+      .button-blue:hover {
+        background-color: #2563eb;
+        transform: translateY(-2px);
+      }
+      .button-green {
+        background-color: #22c55e; /* Green */
+      }
+      .button-green:hover {
+        background-color: #16a34a;
+        transform: translateY(-2px);
+      }
+      .button-purple {
+        background-color: #8b5cf6; /* Purple */
+      }
+      .button-purple:hover {
+        background-color: #7c3aed;
+        transform: translateY(-2px);
+      }
+      .button-orange {
+        background-color: #f97316; /* Orange */
+      }
+      .button-orange:hover {
+        background-color: #ea580c;
+        transform: translateY(-2px);
+      }
+      .button-teal {
+        background-color: #14b8a6;
+      }
+      .button-teal:hover {
+        background-color: #0d9488;
+        transform: translateY(-2px);
+      }
 
-        .button-secondary {
-            background-color: #6b7280; /* Gray */
-            color: white;
-            padding: 0.75rem 1.5rem;
-            border-radius: 0.75rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color 0.2s ease-in-out;
-            margin-top: 1rem;
-        }
-        .button-secondary:hover {
-            background-color: #4b5563;
-        }
+      .button-secondary {
+        background-color: #6b7280; /* Gray */
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease-in-out;
+        margin-top: 1rem;
+      }
+      .button-secondary:hover {
+        background-color: #4b5563;
+      }
 
-        .preview-area {
-            margin-top: 1.5rem;
-            padding: 1rem;
-            border: 1px solid #e5e7eb;
-            border-radius: 0.5rem;
-            background-color: #f9fafb;
-            min-height: 250px; /* Give it some space */
-            display: flex;
-            flex-direction: column; /* Allow content to stack */
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            text-align: center;
-        }
-        .preview-area img {
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        }
-        .preview-area canvas {
-            max-width: 100%;
-            max-height: 100%;
-            border: 1px solid #ccc;
-        }
-        .preview-area .preview-message {
-            text-align: center;
-            color: #4b5563;
-        }
-        .preview-area .preview-message i {
-            font-size: 3rem;
-            color: #6b7280;
-            margin-bottom: 0.5rem;
-        }
+      .preview-area {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        background-color: #f9fafb;
+        min-height: 250px; /* Give it some space */
+        display: flex;
+        flex-direction: column; /* Allow content to stack */
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        text-align: center;
+      }
+      .preview-area img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      .preview-area canvas {
+        max-width: 100%;
+        max-height: 100%;
+        border: 1px solid #ccc;
+      }
+      .preview-area .preview-message {
+        text-align: center;
+        color: #4b5563;
+      }
+      .preview-area .preview-message i {
+        font-size: 3rem;
+        color: #6b7280;
+        margin-bottom: 0.5rem;
+      }
+      /* PDF Cutter specific styles */
+      .cutter-workspace {
+        display: flex;
+        flex-direction: column;
+        height: 70vh;
+        border: 1px solid #e5e7eb;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        margin-top: 1rem;
+      }
+      .cutter-toolbar {
+        background-color: #f1f5f9;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.5rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        flex-shrink: 0;
+      }
+      .cutter-canvas-container {
+        flex: 1;
+        overflow: auto;
+        background-color: #e2e8f0;
+        padding: 2rem;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+      }
+      .cutter-page-wrapper {
+        position: relative;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+        background-color: white;
+        cursor: crosshair;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .cutter-selection-box {
+        position: absolute;
+        border: 2px solid #3b82f6;
+        background-color: rgba(59, 130, 246, 0.2);
+        pointer-events: none;
+        z-index: 10;
+        box-sizing: border-box;
+      }
+      .cutter-stock-area {
+        height: 200px;
+        background-color: #ffffff;
+        border-top: 1px solid #cbd5e1;
+        padding: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+      }
+      .cutter-stock-list {
+        flex: 1;
+        display: flex;
+        gap: 0.75rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0.5rem;
+        align-items: center;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.375rem;
+      }
+      .cutter-stock-item {
+        position: relative;
+        flex-shrink: 0;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.25rem;
+        overflow: hidden;
+        height: 100%;
+        max-height: 130px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: white;
+      }
+      .cutter-stock-item img {
+        height: 100%;
+        width: auto;
+        object-fit: contain;
+      }
+      .cutter-stock-badge {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        background-color: rgba(30, 41, 59, 0.7);
+        color: white;
+        font-size: 0.7rem;
+        padding: 1px 6px;
+        border-radius: 9999px;
+        pointer-events: none;
+      }
+      .cutter-stock-del {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background-color: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 9999px;
+        width: 22px;
+        height: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        transition: opacity 0.15s;
+        font-size: 0.75rem;
+      }
+      .cutter-stock-item:hover .cutter-stock-del {
+        opacity: 1;
+      }
+      .cutter-zoom-btn {
+        background: white;
+        border: 1px solid #e2e8f0;
+        padding: 0.35rem 0.5rem;
+        cursor: pointer;
+        color: #475569;
+        transition: background-color 0.15s;
+      }
+      .cutter-zoom-btn:hover {
+        background-color: #eff6ff;
+        color: #2563eb;
+      }
+      .cutter-nav-btn {
+        background: white;
+        border: 1px solid #e2e8f0;
+        padding: 0.35rem 0.5rem;
+        cursor: pointer;
+        color: #475569;
+        transition: background-color 0.15s;
+      }
+      .cutter-nav-btn:hover:not(:disabled) {
+        background-color: #eff6ff;
+        color: #2563eb;
+      }
+      .cutter-nav-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
     <div class="container">
-        <!-- Message Box -->
-        <div id="messageBox" class="message-box"></div>
+      <!-- Message Box -->
+      <div id="messageBox" class="message-box"></div>
 
-        <!-- Home Screen -->
-        <div id="homeScreen" class="screen">
-            <h1 class="text-3xl font-bold text-gray-800 mb-6">PDF編集アプリ</h1>
-            <p class="text-gray-600 mb-8">
-                以下の機能から選択してください。
-            </p>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <button id="mergePdfsBtn" class="button-base button-blue">
-                    複数のPDFを結合
-                </button>
-                <button id="mergePngsBtn" class="button-base button-green">
-                    複数のPNGをPDFに変換・結合
-                </button>
-                <button id="mergeJpgsBtn" class="button-base button-purple">
-                    複数のJPGをPDFに変換・結合
-                </button>
-                <button id="splitPdfBtn" class="button-base button-orange">
-                    PDFをページごとに分割
-                </button>
-            </div>
+      <!-- Home Screen -->
+      <div id="homeScreen" class="screen">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">PDF編集アプリ</h1>
+        <p class="text-gray-600 mb-8">以下の機能から選択してください。</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <button id="mergePdfsBtn" class="button-base button-blue">
+            複数のPDFを結合
+          </button>
+          <button id="mergePngsBtn" class="button-base button-green">
+            複数のPNGをPDFに変換・結合
+          </button>
+          <button id="mergeJpgsBtn" class="button-base button-purple">
+            複数のJPGをPDFに変換・結合
+          </button>
+          <button id="splitPdfBtn" class="button-base button-orange">
+            PDFをページごとに分割
+          </button>
+          <button id="cutPdfBtn" class="button-base button-teal">
+            PDFカッター（領域切り出し）
+          </button>
+        </div>
+      </div>
+
+      <!-- Merge PDFs Screen -->
+      <div id="mergePdfsScreen" class="screen hidden">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">複数のPDFを結合</h2>
+        <p class="text-gray-600 mb-4">
+          結合したいPDFファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br />
+          （ファイルの順序はリストをドラッグ＆ドロップで入れ替え可能です）
+        </p>
+        <div id="mergePdfsDragArea" class="drag-area">
+          <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
+          <p class="text-gray-500">- または -</p>
+          <input
+            type="file"
+            id="mergePdfsInput"
+            accept=".pdf"
+            multiple
+            class="hidden"
+          />
+          <label for="mergePdfsInput" class="button-base button-blue mt-4"
+            >ファイルを選択</label
+          >
+        </div>
+        <div id="mergePdfsFileList" class="file-list hidden"></div>
+        <div id="mergePdfsPreviewArea" class="preview-area hidden"></div>
+        <button id="executeMergePdfs" class="button-base button-blue mt-6">
+          PDFを結合する
+        </button>
+        <button id="backToHomeMergePdfs" class="button-secondary">
+          ホームに戻る
+        </button>
+      </div>
+
+      <!-- Merge PNGs Screen -->
+      <div id="mergePngsScreen" class="screen hidden">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">
+          複数のPNGをPDFに変換・結合
+        </h2>
+        <p class="text-gray-600 mb-4">
+          PDFに変換・結合したいPNGファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br />
+          （ファイルの順序はリストをドラッグ＆ドロップで入れ替え可能です）
+        </p>
+        <div id="mergePngsDragArea" class="drag-area">
+          <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
+          <p class="text-gray-500">- または -</p>
+          <input
+            type="file"
+            id="mergePngsInput"
+            accept=".png"
+            multiple
+            class="hidden"
+          />
+          <label for="mergePngsInput" class="button-base button-green mt-4"
+            >ファイルを選択</label
+          >
+        </div>
+        <div id="mergePngsFileList" class="file-list hidden"></div>
+        <div id="mergePngsPreviewArea" class="preview-area hidden"></div>
+        <button id="executeMergePngs" class="button-base button-green mt-6">
+          PNGをPDFに変換・結合する
+        </button>
+        <button id="backToHomeMergePngs" class="button-secondary">
+          ホームに戻る
+        </button>
+      </div>
+
+      <!-- Merge JPGs Screen -->
+      <div id="mergeJpgsScreen" class="screen hidden">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">
+          複数のJPGをPDFに変換・結合
+        </h2>
+        <p class="text-gray-600 mb-4">
+          PDFに変換・結合したいJPGファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br />
+          （ファイルの順序はリストをドラッグ＆ドロップで入れ替え可能です）
+        </p>
+        <div id="mergeJpgsDragArea" class="drag-area">
+          <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
+          <p class="text-gray-500">- または -</p>
+          <input
+            type="file"
+            id="mergeJpgsInput"
+            accept=".jpeg,.jpg"
+            multiple
+            class="hidden"
+          />
+          <label for="mergeJpgsInput" class="button-base button-purple mt-4"
+            >ファイルを選択</label
+          >
+        </div>
+        <div id="mergeJpgsFileList" class="file-list hidden"></div>
+        <div id="mergeJpgsPreviewArea" class="preview-area hidden"></div>
+        <button id="executeMergeJpgs" class="button-base button-purple mt-6">
+          JPGをPDFに変換・結合する
+        </button>
+        <button id="backToHomeMergeJpgs" class="button-secondary">
+          ホームに戻る
+        </button>
+      </div>
+
+      <!-- Split PDF Screen -->
+      <div id="splitPdfScreen" class="screen hidden">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4">
+          PDFをページごとに分割
+        </h2>
+        <p class="text-gray-600 mb-4">
+          分割したいPDFファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br />
+          （一度に１つのPDFファイルのみ選択可能です。分割された各ページはZIPファイルにまとめられます。）
+        </p>
+        <div id="splitPdfDragArea" class="drag-area">
+          <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
+          <p class="text-gray-500">- または -</p>
+          <input type="file" id="splitPdfInput" accept=".pdf" class="hidden" />
+          <label for="splitPdfInput" class="button-base button-orange mt-4"
+            >ファイルを選択</label
+          >
+        </div>
+        <div id="splitPdfFileList" class="file-list hidden"></div>
+        <!-- PDF分割機能ではプレビューエリアは不要なので削除 -->
+        <!-- <div id="splitPdfPreviewArea" class="preview-area hidden"></div> -->
+        <button id="executeSplitPdf" class="button-base button-orange mt-6">
+          PDFを分割しZIPでダウンロード
+        </button>
+        <button id="backToHomeSplitPdf" class="button-secondary">
+          ホームに戻る
+        </button>
+      </div>
+
+      <!-- Cut PDF Screen -->
+      <div id="cutPdfScreen" class="screen hidden">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">
+          PDFカッター（領域切り出し）
+        </h2>
+        <p class="text-gray-600 mb-2 text-sm">
+          PDFの特定の領域をドラッグで選択し、切り出して1つのPDFとして保存できます。
+        </p>
+
+        <!-- Upload area for cutter -->
+        <div id="cutPdfUploadArea" class="drag-area">
+          <p class="text-gray-500 mb-2">PDFファイルをドラッグ＆ドロップ</p>
+          <p class="text-gray-500">- または -</p>
+          <input type="file" id="cutPdfInput" accept=".pdf" class="hidden" />
+          <label for="cutPdfInput" class="button-base button-teal mt-4"
+            >ファイルを選択</label
+          >
         </div>
 
-        <!-- Merge PDFs Screen -->
-        <div id="mergePdfsScreen" class="screen hidden">
-            <h2 class="text-2xl font-bold text-gray-800 mb-4">複数のPDFを結合</h2>
-            <p class="text-gray-600 mb-4">
-                結合したいPDFファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br>
-                （ファイルの順序はリストをドラッグ＆ドロップで入れ替え可能です）
-            </p>
-            <div id="mergePdfsDragArea" class="drag-area">
-                <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
-                <p class="text-gray-500">- または -</p>
-                <input type="file" id="mergePdfsInput" accept=".pdf" multiple class="hidden">
-                <label for="mergePdfsInput" class="button-base button-blue mt-4">ファイルを選択</label>
+        <!-- Cutter workspace (hidden until file loaded) -->
+        <div id="cutPdfWorkspace" class="cutter-workspace hidden">
+          <!-- Toolbar -->
+          <div class="cutter-toolbar">
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                border: 1px solid #e2e8f0;
+                border-radius: 0.375rem;
+                overflow: hidden;
+              "
+            >
+              <button id="cutBtnZoomOut" class="cutter-zoom-btn" title="縮小">
+                ➖
+              </button>
+              <span
+                id="cutZoomInfo"
+                style="
+                  padding: 0 0.75rem;
+                  font-weight: 500;
+                  color: #475569;
+                  min-width: 3.5rem;
+                  text-align: center;
+                  border-left: 1px solid #e2e8f0;
+                  border-right: 1px solid #e2e8f0;
+                "
+                >100%</span
+              >
+              <button id="cutBtnZoomIn" class="cutter-zoom-btn" title="拡大">
+                ➕
+              </button>
             </div>
-            <div id="mergePdfsFileList" class="file-list hidden"></div>
-            <div id="mergePdfsPreviewArea" class="preview-area hidden"></div>
-            <button id="executeMergePdfs" class="button-base button-blue mt-6">PDFを結合する</button>
-            <button id="backToHomeMergePdfs" class="button-secondary">ホームに戻る</button>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                border: 1px solid #e2e8f0;
+                border-radius: 0.375rem;
+                overflow: hidden;
+              "
+            >
+              <button id="cutBtnPrev" class="cutter-nav-btn" disabled>◀</button>
+              <span
+                style="
+                  padding: 0 0.75rem;
+                  font-weight: 500;
+                  color: #475569;
+                  border-left: 1px solid #e2e8f0;
+                  border-right: 1px solid #e2e8f0;
+                "
+                >ページ <span id="cutPageNum">1</span> /
+                <span id="cutPageCount">1</span></span
+              >
+              <button id="cutBtnNext" class="cutter-nav-btn" disabled>▶</button>
+            </div>
+            <button
+              id="cutBtnAddStock"
+              class="button-base button-teal"
+              style="padding: 0.5rem 1rem; font-size: 0.875rem"
+            >
+              ✂️ 切り出してリストに追加
+            </button>
+            <span class="text-gray-500 text-xs">💡 ドラッグで範囲を指定</span>
+          </div>
+          <!-- Canvas -->
+          <div id="cutCanvasContainer" class="cutter-canvas-container">
+            <div
+              id="cutPageWrapper"
+              class="cutter-page-wrapper"
+              style="touch-action: none"
+            >
+              <canvas id="cutPdfCanvas"></canvas>
+              <div
+                id="cutSelectionBox"
+                class="cutter-selection-box hidden"
+              ></div>
+            </div>
+          </div>
+          <!-- Stock area -->
+          <div class="cutter-stock-area">
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 0.5rem;
+              "
+            >
+              <span class="text-sm font-bold text-gray-700"
+                >📋 切り出しリスト (<span id="cutStockCount">0</span>件)</span
+              >
+              <button
+                id="cutBtnExportAll"
+                class="button-base button-green"
+                disabled
+                style="padding: 0.4rem 1rem; font-size: 0.8rem"
+              >
+                すべての画像を1つのPDFで保存
+              </button>
+            </div>
+            <div id="cutStockList" class="cutter-stock-list">
+              <div class="text-gray-400 text-sm italic w-full text-center">
+                切り出された領域がここに並びます
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Merge PNGs Screen -->
-        <div id="mergePngsScreen" class="screen hidden">
-            <h2 class="text-2xl font-bold text-gray-800 mb-4">複数のPNGをPDFに変換・結合</h2>
-            <p class="text-gray-600 mb-4">
-                PDFに変換・結合したいPNGファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br>
-                （ファイルの順序はリストをドラッグ＆ドロップで入れ替え可能です）
-            </p>
-            <div id="mergePngsDragArea" class="drag-area">
-                <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
-                <p class="text-gray-500">- または -</p>
-                <input type="file" id="mergePngsInput" accept=".png" multiple class="hidden">
-                <label for="mergePngsInput" class="button-base button-green mt-4">ファイルを選択</label>
-            </div>
-            <div id="mergePngsFileList" class="file-list hidden"></div>
-            <div id="mergePngsPreviewArea" class="preview-area hidden"></div>
-            <button id="executeMergePngs" class="button-base button-green mt-6">PNGをPDFに変換・結合する</button>
-            <button id="backToHomeMergePngs" class="button-secondary">ホームに戻る</button>
-        </div>
-
-        <!-- Merge JPGs Screen -->
-        <div id="mergeJpgsScreen" class="screen hidden">
-            <h2 class="text-2xl font-bold text-gray-800 mb-4">複数のJPGをPDFに変換・結合</h2>
-            <p class="text-gray-600 mb-4">
-                PDFに変換・結合したいJPGファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br>
-                （ファイルの順序はリストをドラッグ＆ドロップで入れ替え可能です）
-            </p>
-            <div id="mergeJpgsDragArea" class="drag-area">
-                <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
-                <p class="text-gray-500">- または -</p>
-                <input type="file" id="mergeJpgsInput" accept=".jpeg,.jpg" multiple class="hidden">
-                <label for="mergeJpgsInput" class="button-base button-purple mt-4">ファイルを選択</label>
-            </div>
-            <div id="mergeJpgsFileList" class="file-list hidden"></div>
-            <div id="mergeJpgsPreviewArea" class="preview-area hidden"></div>
-            <button id="executeMergeJpgs" class="button-base button-purple mt-6">JPGをPDFに変換・結合する</button>
-            <button id="backToHomeMergeJpgs" class="button-secondary">ホームに戻る</button>
-        </div>
-
-        <!-- Split PDF Screen -->
-        <div id="splitPdfScreen" class="screen hidden">
-            <h2 class="text-2xl font-bold text-gray-800 mb-4">PDFをページごとに分割</h2>
-            <p class="text-gray-600 mb-4">
-                分割したいPDFファイルをここにドラッグ＆ドロップするか、ファイルを選択してください。<br>
-                （一度に１つのPDFファイルのみ選択可能です。分割された各ページはZIPファイルにまとめられます。）
-            </p>
-            <div id="splitPdfDragArea" class="drag-area">
-                <p class="text-gray-500 mb-2">ファイルをドラッグ＆ドロップ</p>
-                <p class="text-gray-500">- または -</p>
-                <input type="file" id="splitPdfInput" accept=".pdf" class="hidden">
-                <label for="splitPdfInput" class="button-base button-orange mt-4">ファイルを選択</label>
-            </div>
-            <div id="splitPdfFileList" class="file-list hidden"></div>
-            <!-- PDF分割機能ではプレビューエリアは不要なので削除 -->
-            <!-- <div id="splitPdfPreviewArea" class="preview-area hidden"></div> -->
-            <button id="executeSplitPdf" class="button-base button-orange mt-6">PDFを分割しZIPでダウンロード</button>
-            <button id="backToHomeSplitPdf" class="button-secondary">ホームに戻る</button>
-        </div>
+        <button id="backToHomeCutPdf" class="button-secondary">
+          ホームに戻る
+        </button>
+      </div>
     </div>
 
     <!-- PDF-LIB and FileSaver.js CDNs -->
@@ -359,660 +706,1257 @@
     <!-- PDF.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
-        // PDF.js workerSrcの設定
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      // PDF.js workerSrcの設定
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-        // PDF-LIBとFileSaverをグローバルスコープで利用可能にする
-        const { PDFDocument, rgb, StandardFonts } = PDFLib;
+      // PDF-LIBとFileSaverをグローバルスコープで利用可能にする
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
 
-        // UI要素の取得
-        const homeScreen = document.getElementById('homeScreen');
-        const mergePdfsScreen = document.getElementById('mergePdfsScreen');
-        const mergePngsScreen = document.getElementById('mergePngsScreen');
-        const mergeJpgsScreen = document.getElementById('mergeJpgsScreen');
-        const splitPdfScreen = document.getElementById('splitPdfScreen');
-        const messageBox = document.getElementById('messageBox');
+      // UI要素の取得
+      const homeScreen = document.getElementById("homeScreen");
+      const mergePdfsScreen = document.getElementById("mergePdfsScreen");
+      const mergePngsScreen = document.getElementById("mergePngsScreen");
+      const mergeJpgsScreen = document.getElementById("mergeJpgsScreen");
+      const splitPdfScreen = document.getElementById("splitPdfScreen");
+      const cutPdfScreen = document.getElementById("cutPdfScreen");
+      const messageBox = document.getElementById("messageBox");
 
-        // 各機能ボタン
-        const mergePdfsBtn = document.getElementById('mergePdfsBtn');
-        const mergePngsBtn = document.getElementById('mergePngsBtn');
-        const mergeJpgsBtn = document.getElementById('mergeJpgsBtn');
-        const splitPdfBtn = document.getElementById('splitPdfBtn');
+      // 各機能ボタン
+      const mergePdfsBtn = document.getElementById("mergePdfsBtn");
+      const mergePngsBtn = document.getElementById("mergePngsBtn");
+      const mergeJpgsBtn = document.getElementById("mergeJpgsBtn");
+      const splitPdfBtn = document.getElementById("splitPdfBtn");
+      const cutPdfBtn = document.getElementById("cutPdfBtn");
 
-        // 各機能の実行ボタン
-        const executeMergePdfs = document.getElementById('executeMergePdfs');
-        const executeMergePngs = document.getElementById('executeMergePngs');
-        const executeMergeJpgs = document.getElementById('executeMergeJpgs');
-        const executeSplitPdf = document.getElementById('executeSplitPdf');
+      // 各機能の実行ボタン
+      const executeMergePdfs = document.getElementById("executeMergePdfs");
+      const executeMergePngs = document.getElementById("executeMergePngs");
+      const executeMergeJpgs = document.getElementById("executeMergeJpgs");
+      const executeSplitPdf = document.getElementById("executeSplitPdf");
 
-        // 各機能のホームに戻るボタン
-        const backToHomeMergePdfs = document.getElementById('backToHomeMergePdfs');
-        const backToHomeMergePngs = document.getElementById('backToHomeMergePngs');
-        const backToHomeMergeJpgs = document.getElementById('backToHomeMergeJpgs');
-        const backToHomeSplitPdf = document.getElementById('backToHomeSplitPdf');
+      // 各機能のホームに戻るボタン
+      const backToHomeMergePdfs = document.getElementById(
+        "backToHomeMergePdfs",
+      );
+      const backToHomeMergePngs = document.getElementById(
+        "backToHomeMergePngs",
+      );
+      const backToHomeMergeJpgs = document.getElementById(
+        "backToHomeMergeJpgs",
+      );
+      const backToHomeSplitPdf = document.getElementById("backToHomeSplitPdf");
+      const backToHomeCutPdf = document.getElementById("backToHomeCutPdf");
 
-        // ファイル入力とドラッグエリア、ファイルリスト
-        const mergePdfsInput = document.getElementById('mergePdfsInput');
-        const mergePdfsDragArea = document.getElementById('mergePdfsDragArea');
-        const mergePdfsFileList = document.getElementById('mergePdfsFileList');
-        const mergePdfsPreviewArea = document.getElementById('mergePdfsPreviewArea');
-        let mergePdfsPages = []; // 結合PDF用ページリスト (個々のページを管理)
+      // ファイル入力とドラッグエリア、ファイルリスト
+      const mergePdfsInput = document.getElementById("mergePdfsInput");
+      const mergePdfsDragArea = document.getElementById("mergePdfsDragArea");
+      const mergePdfsFileList = document.getElementById("mergePdfsFileList");
+      const mergePdfsPreviewArea = document.getElementById(
+        "mergePdfsPreviewArea",
+      );
+      let mergePdfsPages = []; // 結合PDF用ページリスト (個々のページを管理)
 
-        const mergePngsInput = document.getElementById('mergePngsInput');
-        const mergePngsDragArea = document.getElementById('mergePngsDragArea');
-        const mergePngsFileList = document.getElementById('mergePngsFileList');
-        const mergePngsPreviewArea = document.getElementById('mergePngsPreviewArea');
-        let mergePngsFiles = []; // PNG結合用ファイルリスト
+      const mergePngsInput = document.getElementById("mergePngsInput");
+      const mergePngsDragArea = document.getElementById("mergePngsDragArea");
+      const mergePngsFileList = document.getElementById("mergePngsFileList");
+      const mergePngsPreviewArea = document.getElementById(
+        "mergePngsPreviewArea",
+      );
+      let mergePngsFiles = []; // PNG結合用ファイルリスト
 
-        const mergeJpgsInput = document.getElementById('mergeJpgsInput');
-        const mergeJpgsDragArea = document.getElementById('mergeJpgsDragArea');
-        const mergeJpgsFileList = document.getElementById('mergeJpgsFileList');
-        const mergeJpgsPreviewArea = document.getElementById('mergeJpgsPreviewArea');
-        let mergeJpgsFiles = []; // JPG結合用ファイルリスト
+      const mergeJpgsInput = document.getElementById("mergeJpgsInput");
+      const mergeJpgsDragArea = document.getElementById("mergeJpgsDragArea");
+      const mergeJpgsFileList = document.getElementById("mergeJpgsFileList");
+      const mergeJpgsPreviewArea = document.getElementById(
+        "mergeJpgsPreviewArea",
+      );
+      let mergeJpgsFiles = []; // JPG結合用ファイルリスト
 
-        const splitPdfInput = document.getElementById('splitPdfInput');
-        const splitPdfDragArea = document.getElementById('splitPdfDragArea');
-        const splitPdfFileList = document.getElementById('splitPdfFileList');
-        // const splitPdfPreviewArea = document.getElementById('splitPdfPreviewArea'); // PDF分割機能ではプレビューエリアは不要なので削除
-        let splitPdfFile = null; // PDF分割用ファイル (単一ファイル)
+      const splitPdfInput = document.getElementById("splitPdfInput");
+      const splitPdfDragArea = document.getElementById("splitPdfDragArea");
+      const splitPdfFileList = document.getElementById("splitPdfFileList");
+      // const splitPdfPreviewArea = document.getElementById('splitPdfPreviewArea'); // PDF分割機能ではプレビューエリアは不要なので削除
+      let splitPdfFile = null; // PDF分割用ファイル (単一ファイル)
 
-        // 現在ドラッグ中のアイテムのインデックスを保持
-        let draggedItemIndex = -1;
+      // HTMLエスケープ関数（XSS対策）
+      function escapeHtml(str) {
+        const div = document.createElement("div");
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+      }
 
-        /**
-         * 指定された画面を表示し、他の画面を非表示にする
-         * @param {HTMLElement} screenToShow - 表示する画面要素
-         */
-        function showScreen(screenToShow) {
-            // 全ての画面を非表示にする
-            [homeScreen, mergePdfsScreen, mergePngsScreen, mergeJpgsScreen, splitPdfScreen].forEach(screen => {
-                screen.classList.add('hidden');
-            });
-            // 指定された画面を表示する
-            screenToShow.classList.remove('hidden');
-            currentScreen = screenToShow;
-            // メッセージボックスをクリア
-            showMessage('', 'info');
-            // Hide and clear all preview areas when switching screens
-            document.querySelectorAll('.preview-area').forEach(area => {
-                area.classList.add('hidden');
-                area.innerHTML = '';
-            });
+      // 現在表示中の画面
+      let currentScreen = homeScreen;
+
+      // 現在ドラッグ中のアイテムのインデックスを保持
+      let draggedItemIndex = -1;
+
+      /**
+       * 指定された画面を表示し、他の画面を非表示にする
+       * @param {HTMLElement} screenToShow - 表示する画面要素
+       */
+      function showScreen(screenToShow) {
+        // 全ての画面を非表示にする
+        [
+          homeScreen,
+          mergePdfsScreen,
+          mergePngsScreen,
+          mergeJpgsScreen,
+          splitPdfScreen,
+          cutPdfScreen,
+        ].forEach((screen) => {
+          screen.classList.add("hidden");
+        });
+        // 指定された画面を表示する
+        screenToShow.classList.remove("hidden");
+        currentScreen = screenToShow;
+        // メッセージボックスをクリア
+        showMessage("", "info");
+        // Hide and clear all preview areas when switching screens
+        document.querySelectorAll(".preview-area").forEach((area) => {
+          area.classList.add("hidden");
+          area.innerHTML = "";
+        });
+      }
+
+      /**
+       * メッセージを表示する関数
+       * @param {string} message - 表示するメッセージ
+       * @param {'success'|'error'|'info'} type - メッセージの種類
+       */
+      function showMessage(message, type) {
+        messageBox.textContent = message;
+        messageBox.className = `message-box ${type}`;
+        if (message) {
+          messageBox.style.display = "block";
+        } else {
+          messageBox.style.display = "none";
         }
+      }
 
-        /**
-         * メッセージを表示する関数
-         * @param {string} message - 表示するメッセージ
-         * @param {'success'|'error'|'info'} type - メッセージの種類
-         */
-        function showMessage(message, type) {
-            messageBox.textContent = message;
-            messageBox.className = `message-box ${type}`;
-            if (message) {
-                messageBox.style.display = 'block';
-            } else {
-                messageBox.style.display = 'none';
-            }
+      /**
+       * ファイルのサムネイルプレビューをレンダリングする
+       * (PDFはアイコン、画像はサムネイル)
+       * @param {File | Object} item - プレビューするファイルオブジェクトまたはページオブジェクト
+       * @param {HTMLElement} thumbnailElement - プレビューを表示するDOM要素
+       */
+      function renderThumbnailPreview(item, thumbnailElement) {
+        thumbnailElement.innerHTML = ""; // Clear previous content
+        const file = item.originalFile || item; // For PDF pages, originalFile might be present
+
+        if (file.type.startsWith("image/")) {
+          const img = document.createElement("img");
+          const objectUrl = URL.createObjectURL(file);
+          img.src = objectUrl;
+          img.alt = file.name;
+          img.onload = () => URL.revokeObjectURL(objectUrl);
+          img.onerror = () => URL.revokeObjectURL(objectUrl);
+          thumbnailElement.appendChild(img);
+        } else if (file.type === "application/pdf") {
+          // PDFのレンダリングは複雑なため、アイコンで代替
+          const icon = document.createElement("i");
+          icon.className = "fas fa-file-pdf text-red-500"; // Font Awesome PDF icon
+          thumbnailElement.appendChild(icon);
+        } else {
+          const icon = document.createElement("i");
+          icon.className = "fas fa-file text-gray-500"; // Generic file icon
+          thumbnailElement.appendChild(icon);
         }
+      }
 
-        /**
-         * ファイルのサムネイルプレビューをレンダリングする
-         * (PDFはアイコン、画像はサムネイル)
-         * @param {File | Object} item - プレビューするファイルオブジェクトまたはページオブジェクト
-         * @param {HTMLElement} thumbnailElement - プレビューを表示するDOM要素
-         */
-        function renderThumbnailPreview(item, thumbnailElement) {
-            thumbnailElement.innerHTML = ''; // Clear previous content
-            const file = item.originalFile || item; // For PDF pages, originalFile might be present
+      /**
+       * 大きなプレビューエリアにファイル内容を表示する
+       * @param {File | Object} item - プレビューするファイルオブジェクトまたはページオブジェクト
+       * @param {HTMLElement} previewAreaElement - プレビューを表示するDOM要素
+       */
+      async function displayLargePreview(item, previewAreaElement) {
+        previewAreaElement.innerHTML = ""; // Clear previous preview
+        previewAreaElement.classList.remove("hidden"); // Ensure preview area is visible
 
-            if (file.type.startsWith('image/')) {
-                const img = document.createElement('img');
-                img.src = URL.createObjectURL(file);
-                img.alt = file.name;
-                img.onload = () => URL.revokeObjectURL(img.src); // Clean up memory
-                thumbnailElement.appendChild(img);
-            } else if (file.type === 'application/pdf') {
-                // PDFのレンダリングは複雑なため、アイコンで代替
-                const icon = document.createElement('i');
-                icon.className = 'fas fa-file-pdf text-red-500'; // Font Awesome PDF icon
-                thumbnailElement.appendChild(icon);
-            } else {
-                const icon = document.createElement('i');
-                icon.className = 'fas fa-file text-gray-500'; // Generic file icon
-                thumbnailElement.appendChild(icon);
-            }
-        }
+        const file = item.originalFile || item; // Get the actual File object or the page object itself
 
-        /**
-         * 大きなプレビューエリアにファイル内容を表示する
-         * @param {File | Object} item - プレビューするファイルオブジェクトまたはページオブジェクト
-         * @param {HTMLElement} previewAreaElement - プレビューを表示するDOM要素
-         */
-        async function displayLargePreview(item, previewAreaElement) {
-            previewAreaElement.innerHTML = ''; // Clear previous preview
-            previewAreaElement.classList.remove('hidden'); // Ensure preview area is visible
+        if (file.type.startsWith("image/")) {
+          const img = document.createElement("img");
+          const objectUrl = URL.createObjectURL(file);
+          img.src = objectUrl;
+          img.alt = file.name;
+          img.onload = () => URL.revokeObjectURL(objectUrl);
+          img.onerror = () => URL.revokeObjectURL(objectUrl);
+          previewAreaElement.appendChild(img);
+        } else if (file.type === "application/pdf") {
+          const loadingDiv = document.createElement("div");
+          loadingDiv.className = "preview-message";
+          loadingDiv.innerHTML =
+            '<i class="fas fa-spinner fa-spin"></i><p>PDFを読み込み中...</p>';
+          previewAreaElement.appendChild(loadingDiv);
 
-            const file = item.originalFile || item; // Get the actual File object or the page object itself
+          try {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer })
+              .promise;
+            const pageNumber = item.pageNumber || 1; // For split PDF, it's always page 1 of the single-page PDF
+            const page = await pdf.getPage(pageNumber);
 
-            if (file.type.startsWith('image/')) {
-                const img = document.createElement('img');
-                img.src = URL.createObjectURL(file);
-                img.alt = file.name;
-                img.onload = () => URL.revokeObjectURL(img.src);
-                previewAreaElement.appendChild(img);
-            } else if (file.type === 'application/pdf') {
-                const loadingDiv = document.createElement('div');
-                loadingDiv.className = 'preview-message';
-                loadingDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i><p>PDFを読み込み中...</p>';
-                previewAreaElement.appendChild(loadingDiv);
+            const viewport = page.getViewport({ scale: 1 });
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("2d");
 
-                try {
-                    const arrayBuffer = await file.arrayBuffer();
-                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-                    const pageNumber = item.pageNumber || 1; // For split PDF, it's always page 1 of the single-page PDF
-                    const page = await pdf.getPage(pageNumber);
+            // Calculate scale to fit within preview area
+            const maxWidth = previewAreaElement.clientWidth - 20; // Some padding
+            const maxHeight = previewAreaElement.clientHeight - 20; // Some padding
+            let scale = Math.min(
+              maxWidth / viewport.width,
+              maxHeight / viewport.height,
+            );
+            if (scale > 1) scale = 1; // Don't upscale beyond original size
 
-                    const viewport = page.getViewport({ scale: 1 });
-                    const canvas = document.createElement('canvas');
-                    const context = canvas.getContext('2d');
+            const scaledViewport = page.getViewport({ scale: scale });
 
-                    // Calculate scale to fit within preview area
-                    const maxWidth = previewAreaElement.clientWidth - 20; // Some padding
-                    const maxHeight = previewAreaElement.clientHeight - 20; // Some padding
-                    let scale = Math.min(maxWidth / viewport.width, maxHeight / viewport.height);
-                    if (scale > 1) scale = 1; // Don't upscale beyond original size
+            canvas.height = scaledViewport.height;
+            canvas.width = scaledViewport.width;
 
-                    const scaledViewport = page.getViewport({ scale: scale });
+            const renderContext = {
+              canvasContext: context,
+              viewport: scaledViewport,
+            };
+            await page.render(renderContext).promise;
 
-                    canvas.height = scaledViewport.height;
-                    canvas.width = scaledViewport.width;
-
-                    const renderContext = {
-                        canvasContext: context,
-                        viewport: scaledViewport,
-                    };
-                    await page.render(renderContext).promise;
-
-                    previewAreaElement.innerHTML = ''; // Clear loading message
-                    previewAreaElement.appendChild(canvas);
-
-                } catch (error) {
-                    console.error('PDFプレビューエラー:', error);
-                    previewAreaElement.innerHTML = `
+            previewAreaElement.innerHTML = ""; // Clear loading message
+            previewAreaElement.appendChild(canvas);
+          } catch (error) {
+            console.error("PDFプレビューエラー:", error);
+            previewAreaElement.innerHTML = `
                         <div class="preview-message">
                             <i class="fas fa-exclamation-triangle text-red-500"></i>
                             <p>PDFのプレビュー中にエラーが発生しました。</p>
                             <p class="text-sm text-gray-500">ファイルが破損しているか、表示できない形式の可能性があります。</p>
                         </div>
                     `;
-                }
-            } else {
-                const genericInfoDiv = document.createElement('div');
-                genericInfoDiv.className = 'preview-message';
-                genericInfoDiv.innerHTML = `
+          }
+        } else {
+          const genericInfoDiv = document.createElement("div");
+          genericInfoDiv.className = "preview-message";
+          genericInfoDiv.innerHTML = `
                     <i class="fas fa-file"></i>
-                    <p class="font-semibold text-lg">${file.name}</p>
+                    <p class="font-semibold text-lg">${escapeHtml(file.name)}</p>
                     <p class="text-sm">${(file.size / 1024 / 1024).toFixed(2)} MB</p>
                     <p class="text-xs text-gray-500 mt-2">このファイルのプレビューはサポートされていません。</p>
                 `;
-                previewAreaElement.appendChild(genericInfoDiv);
-            }
+          previewAreaElement.appendChild(genericInfoDiv);
         }
+      }
 
-        /**
-         * ファイルリストを更新する関数 (ドラッグ＆ドロップ対応)
-         * @param {Array<File | Object>} items - 表示するファイルオブジェクトまたはページオブジェクトの配列
-         * @param {HTMLElement} fileListElement - ファイルリストを表示するDOM要素
-         * @param {Function} removeFileCallback - ファイル削除時に呼び出すコールバック関数
-         * @param {Function} getItemsArrayCallback - 現在のアイテム配列を取得するコールバック関数
-         * @param {Function} setItemsArrayCallback - アイテム配列を更新するコールバック関数 (並べ替え用)
-         * @param {HTMLElement} [previewAreaElement] - プレビューを表示するDOM要素 (オプション)
-         */
-        function updateFileList(items, fileListElement, removeFileCallback, getItemsArrayCallback, setItemsArrayCallback, previewAreaElement) {
-            fileListElement.innerHTML = ''; // リストをクリア
-            if (items.length === 0) {
-                fileListElement.classList.add('hidden');
-                if (previewAreaElement) { // Only hide if preview area exists
-                    previewAreaElement.classList.add('hidden'); // Hide preview if list is empty
-                    previewAreaElement.innerHTML = '';
-                }
-                return;
-            }
-            fileListElement.classList.remove('hidden');
+      /**
+       * ファイルリストを更新する関数 (ドラッグ＆ドロップ対応)
+       * @param {Array<File | Object>} items - 表示するファイルオブジェクトまたはページオブジェクトの配列
+       * @param {HTMLElement} fileListElement - ファイルリストを表示するDOM要素
+       * @param {Function} removeFileCallback - ファイル削除時に呼び出すコールバック関数
+       * @param {Function} getItemsArrayCallback - 現在のアイテム配列を取得するコールバック関数
+       * @param {Function} setItemsArrayCallback - アイテム配列を更新するコールバック関数 (並べ替え用)
+       * @param {HTMLElement} [previewAreaElement] - プレビューを表示するDOM要素 (オプション)
+       */
+      function updateFileList(
+        items,
+        fileListElement,
+        removeFileCallback,
+        getItemsArrayCallback,
+        setItemsArrayCallback,
+        previewAreaElement,
+      ) {
+        fileListElement.innerHTML = ""; // リストをクリア
+        if (items.length === 0) {
+          fileListElement.classList.add("hidden");
+          if (previewAreaElement) {
+            // Only hide if preview area exists
+            previewAreaElement.classList.add("hidden"); // Hide preview if list is empty
+            previewAreaElement.innerHTML = "";
+          }
+          return;
+        }
+        fileListElement.classList.remove("hidden");
 
-            items.forEach((item, index) => {
-                const listItem = document.createElement('div');
-                listItem.className = 'file-list-item';
-                listItem.draggable = true; // Make item draggable
-                listItem.dataset.index = index; // Store current index for drag-and-drop
+        items.forEach((item, index) => {
+          const listItem = document.createElement("div");
+          listItem.className = "file-list-item";
+          listItem.draggable = true; // Make item draggable
+          listItem.dataset.index = index; // Store current index for drag-and-drop
 
-                const fileName = item.fileName || item.name; // For PDF pages, use fileName property
-                const fileSize = item.size || (item.originalFile ? item.originalFile.size : 0); // For PDF pages, use original file size if available
+          const fileName = item.fileName || item.name; // For PDF pages, use fileName property
+          const fileSize =
+            item.size || (item.originalFile ? item.originalFile.size : 0); // For PDF pages, use original file size if available
 
-                listItem.innerHTML = `
+          listItem.innerHTML = `
                     <div class="file-list-item-content">
                         <div class="file-preview-thumbnail"></div>
                         <div class="file-info">
-                            <span>${fileName} ${item.pageNumber ? `(ページ ${item.pageNumber})` : ''}</span>
+                            <span>${escapeHtml(fileName)} ${item.pageNumber ? `(ページ ${item.pageNumber})` : ""}</span>
                             <small>${(fileSize / 1024 / 1024).toFixed(2)} MB</small>
                         </div>
                     </div>
                     <button class="remove-file-btn" data-index="${index}">削除</button>
                 `;
-                fileListElement.appendChild(listItem);
+          fileListElement.appendChild(listItem);
 
-                // サムネイルをレンダリング
-                const thumbnailElement = listItem.querySelector('.file-preview-thumbnail');
-                renderThumbnailPreview(item, thumbnailElement);
+          // サムネイルをレンダリング
+          const thumbnailElement = listItem.querySelector(
+            ".file-preview-thumbnail",
+          );
+          renderThumbnailPreview(item, thumbnailElement);
 
-                // 削除ボタンにイベントリスナーを追加
-                listItem.querySelector('.remove-file-btn').addEventListener('click', (event) => {
-                    const indexToRemove = parseInt(event.target.dataset.index);
-                    removeFileCallback(indexToRemove);
-                });
-
-                // クリックイベントリスナーを追加して大きなプレビューを表示 (previewAreaElementが存在する場合のみ)
-                if (previewAreaElement) {
-                    listItem.addEventListener('click', () => {
-                        // Remove 'selected' from all other items in this list
-                        Array.from(fileListElement.children).forEach(child => {
-                            child.classList.remove('selected');
-                        });
-                        // Add 'selected' to the clicked item
-                        listItem.classList.add('selected');
-
-                        previewAreaElement.classList.remove('hidden');
-                        displayLargePreview(item, previewAreaElement);
-                    });
-                }
-
-                // ドラッグ＆ドロップイベントリスナーを追加
-                listItem.addEventListener('dragstart', (e) => {
-                    draggedItemIndex = parseInt(e.target.dataset.index);
-                    e.target.classList.add('dragging');
-                    e.dataTransfer.effectAllowed = 'move';
-                    e.dataTransfer.setData('text/html', e.target.innerHTML); // For Firefox compatibility
-                });
-
-                listItem.addEventListener('dragover', (e) => {
-                    e.preventDefault(); // Allow drop
-                    e.dataTransfer.dropEffect = 'move';
-                    const targetItem = e.currentTarget;
-                    
-                    // Prevent dropping on itself
-                    if (targetItem.classList.contains('dragging')) {
-                        return;
-                    }
-
-                    const rect = targetItem.getBoundingClientRect();
-                    const offsetY = e.clientY - rect.top;
-                    const middleY = rect.height / 2;
-
-                    // Visual feedback for insertion point
-                    const draggingElement = document.querySelector('.file-list-item.dragging');
-                    if (draggingElement) {
-                        if (offsetY < middleY) {
-                            fileListElement.insertBefore(draggingElement, targetItem);
-                        } else {
-                            fileListElement.insertBefore(draggingElement, targetItem.nextSibling);
-                        }
-                    }
-                });
-
-                listItem.addEventListener('dragleave', (e) => {
-                    // No specific action needed for dragleave on individual items
-                });
-
-                listItem.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    const droppedOnItem = e.currentTarget;
-                    // Get the new index based on the current visual order of children
-                    const newIndex = Array.from(fileListElement.children).indexOf(document.querySelector('.file-list-item.dragging'));
-                    
-                    if (draggedItemIndex !== -1 && draggedItemIndex !== newIndex) {
-                        const itemsArray = getItemsArrayCallback(); // Get the current state of the array
-                        const [draggedItem] = itemsArray.splice(draggedItemIndex, 1);
-                        itemsArray.splice(newIndex, 0, draggedItem);
-                        
-                        setItemsArrayCallback(itemsArray); // Update the main array
-                        // Re-render the list to update data-index and visual order
-                        updateFileList(itemsArray, fileListElement, removeFileCallback, getItemsArrayCallback, setItemsArrayCallback, previewAreaElement);
-                    }
-                    draggedItemIndex = -1; // Reset
-                });
-
-                listItem.addEventListener('dragend', (e) => {
-                    e.target.classList.remove('dragging');
-                    draggedItemIndex = -1; // Reset
-                });
+          // 削除ボタンにイベントリスナーを追加
+          listItem
+            .querySelector(".remove-file-btn")
+            .addEventListener("click", (event) => {
+              const indexToRemove = parseInt(event.target.dataset.index);
+              removeFileCallback(indexToRemove);
             });
-        }
 
-        // --- ファイル追加/削除/並べ替えロジック ---
+          // クリックイベントリスナーを追加して大きなプレビューを表示 (previewAreaElementが存在する場合のみ)
+          if (previewAreaElement) {
+            listItem.addEventListener("click", () => {
+              // Remove 'selected' from all other items in this list
+              Array.from(fileListElement.children).forEach((child) => {
+                child.classList.remove("selected");
+              });
+              // Add 'selected' to the clicked item
+              listItem.classList.add("selected");
 
-        /**
-         * ファイルまたはページをリストに追加する汎用関数
-         * @param {File[]} newItems - 新しく追加するファイルまたはページオブジェクトの配列
-         * @param {Array<File | Object>} currentItemsArray - 現在のリストの配列
-         * @param {HTMLElement} fileListElement - ファイルリストを表示するDOM要素
-         * @param {Function} removeCallback - 削除時に呼び出すコールバック
-         * @param {Function} updateArrayCallback - 配列を更新するコールバック
-         * @param {Function} typeFilter - ファイルタイプをフィルタリングする関数
-         * @param {boolean} isPdfPages - PDFページを扱うかどうか
-         * @param {HTMLElement} [previewAreaElement] - プレビューを表示するDOM要素 (オプション)
-         */
-        async function addItemsToList(newItems, currentItemsArray, fileListElement, removeCallback, updateArrayCallback, typeFilter, isPdfPages = false, previewAreaElement) {
-            const validItems = newItems.filter(item => typeFilter(item.type));
-            if (validItems.length !== newItems.length) {
-                showMessage('無効なファイルタイプが選択されました。正しい形式のファイルのみ選択してください。', 'error');
-                return;
+              previewAreaElement.classList.remove("hidden");
+              displayLargePreview(item, previewAreaElement);
+            });
+          }
+
+          // ドラッグ＆ドロップイベントリスナーを追加
+          listItem.addEventListener("dragstart", (e) => {
+            draggedItemIndex = parseInt(e.target.dataset.index);
+            e.target.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/html", e.target.innerHTML); // For Firefox compatibility
+          });
+
+          listItem.addEventListener("dragover", (e) => {
+            e.preventDefault(); // Allow drop
+            e.dataTransfer.dropEffect = "move";
+            const targetItem = e.currentTarget;
+
+            // Prevent dropping on itself
+            if (targetItem.classList.contains("dragging")) {
+              return;
             }
 
-            let itemsToAdd = [];
-            if (isPdfPages) {
-                showMessage('PDFファイルを読み込み中...', 'info');
-                for (const file of validItems) {
-                    try {
-                        const arrayBuffer = await file.arrayBuffer();
-                        const pdfDoc = await PDFDocument.load(arrayBuffer);
-                        const numPages = pdfDoc.getPageCount();
+            const rect = targetItem.getBoundingClientRect();
+            const offsetY = e.clientY - rect.top;
+            const middleY = rect.height / 2;
 
-                        for (let i = 0; i < numPages; i++) {
-                            const pageId = crypto.randomUUID(); // Unique ID for each page
-                            itemsToAdd.push({
-                                originalPdfDoc: pdfDoc,
-                                pageIndex: i,
-                                id: pageId,
-                                fileName: file.name,
-                                pageNumber: i + 1, // 1-based for display
-                                type: 'application/pdf', // Ensure type for preview
-                                originalFile: file // Keep reference to original file for size/name
-                            });
-                        }
-                    } catch (error) {
-                        console.error(`Error loading PDF file ${file.name}:`, error);
-                        showMessage(`ファイル '${file.name}' の読み込み中にエラーが発生しました。ファイルが破損している可能性があります。`, 'error');
-                    }
-                }
-            } else {
-                // 重複を避けるために、ファイル名とサイズでチェック
-                const uniqueNewItems = validItems.filter(newItem => 
-                    !currentItemsArray.some(existingItem => 
-                        existingItem.name === newItem.name && existingItem.size === newItem.size
-                    )
+            // Visual feedback for insertion point
+            const draggingElement = document.querySelector(
+              ".file-list-item.dragging",
+            );
+            if (draggingElement) {
+              if (offsetY < middleY) {
+                fileListElement.insertBefore(draggingElement, targetItem);
+              } else {
+                fileListElement.insertBefore(
+                  draggingElement,
+                  targetItem.nextSibling,
                 );
-                itemsToAdd = uniqueNewItems;
+              }
             }
-            
-            const updatedItems = [...currentItemsArray, ...itemsToAdd];
-            updateArrayCallback(updatedItems); // 配列を更新
-            updateFileList(updatedItems, fileListElement, removeCallback, () => updatedItems, updateArrayCallback, previewAreaElement); // リストを再描画
-            showMessage('ファイルの読み込みが完了しました。', 'success');
-        }
+          });
 
-        function removeItemFromList(index, currentItemsArray, fileListElement, removeCallback, updateArrayCallback, previewAreaElement) {
-            currentItemsArray.splice(index, 1);
-            updateArrayCallback(currentItemsArray); // 配列を更新
-            updateFileList(currentItemsArray, fileListElement, removeCallback, () => currentItemsArray, updateArrayCallback, previewAreaElement); // リストを再描画
-        }
+          listItem.addEventListener("dragleave", (e) => {
+            // No specific action needed for dragleave on individual items
+          });
 
-        // 各機能のファイル操作ヘルパー
-        function addFilesToMergePdfs(newFiles) {
-            addItemsToList(newFiles, mergePdfsPages, mergePdfsFileList, removeFileFromMergePdfs, (arr) => mergePdfsPages = arr, (type) => type === 'application/pdf', true, mergePdfsPreviewArea);
-        }
-        function removeFileFromMergePdfs(index) {
-            removeItemFromList(index, mergePdfsPages, mergePdfsFileList, removeFileFromMergePdfs, (arr) => mergePdfsPages = arr, mergePdfsPreviewArea);
-        }
+          listItem.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const droppedOnItem = e.currentTarget;
+            // Get the new index based on the current visual order of children
+            const newIndex = Array.from(fileListElement.children).indexOf(
+              document.querySelector(".file-list-item.dragging"),
+            );
 
-        function addFilesToMergePngs(newFiles) {
-            addItemsToList(newFiles, mergePngsFiles, mergePngsFileList, removeFileFromMergePngs, (arr) => mergePngsFiles = arr, (type) => type === 'image/png', false, mergePngsPreviewArea);
-        }
-        function removeFileFromMergePngs(index) {
-            removeItemFromList(index, mergePngsFiles, mergePngsFileList, removeFileFromMergePngs, (arr) => mergePngsFiles = arr, mergePngsPreviewArea);
-        }
+            if (draggedItemIndex !== -1 && draggedItemIndex !== newIndex) {
+              const itemsArray = getItemsArrayCallback(); // Get the current state of the array
+              const [draggedItem] = itemsArray.splice(draggedItemIndex, 1);
+              itemsArray.splice(newIndex, 0, draggedItem);
 
-        function addFilesToMergeJpgs(newFiles) {
-            addItemsToList(newFiles, mergeJpgsFiles, mergeJpgsFileList, removeFileFromMergeJpgs, (arr) => mergeJpgsFiles = arr, (type) => type === 'image/jpeg' || type === 'image/jpg', false, mergeJpgsPreviewArea);
-        }
-        function removeFileFromMergeJpgs(index) {
-            removeItemFromList(index, mergeJpgsFiles, mergeJpgsFileList, removeFileFromMergeJpgs, (arr) => mergeJpgsFiles = arr, mergeJpgsPreviewArea);
-        }
-
-        function addFileToSplitPdf(newFiles) {
-            if (newFiles.length > 1) {
-                showMessage('PDF分割機能では一度に１つのファイルのみ選択可能です。', 'error');
-                return;
+              setItemsArrayCallback(itemsArray); // Update the main array
+              // Re-render the list to update data-index and visual order
+              updateFileList(
+                itemsArray,
+                fileListElement,
+                removeFileCallback,
+                getItemsArrayCallback,
+                setItemsArrayCallback,
+                previewAreaElement,
+              );
             }
-            const file = newFiles[0];
-            if (file && file.type === 'application/pdf') {
-                splitPdfFile = file;
-                // 単一ファイルなので並べ替えは不要だが、形式を合わせる
-                // PDF分割機能ではプレビューエリアは不要なので、previewAreaElementを渡さない
-                updateFileList([splitPdfFile], splitPdfFileList, removeFileFromSplitPdf, () => [splitPdfFile], (arr) => splitPdfFile = arr[0] || null);
+            draggedItemIndex = -1; // Reset
+          });
+
+          listItem.addEventListener("dragend", (e) => {
+            e.target.classList.remove("dragging");
+            draggedItemIndex = -1; // Reset
+          });
+        });
+      }
+
+      // --- ファイル追加/削除/並べ替えロジック ---
+
+      /**
+       * ファイルまたはページをリストに追加する汎用関数
+       * @param {File[]} newItems - 新しく追加するファイルまたはページオブジェクトの配列
+       * @param {Array<File | Object>} currentItemsArray - 現在のリストの配列
+       * @param {HTMLElement} fileListElement - ファイルリストを表示するDOM要素
+       * @param {Function} removeCallback - 削除時に呼び出すコールバック
+       * @param {Function} updateArrayCallback - 配列を更新するコールバック
+       * @param {Function} typeFilter - ファイルタイプをフィルタリングする関数
+       * @param {boolean} isPdfPages - PDFページを扱うかどうか
+       * @param {HTMLElement} [previewAreaElement] - プレビューを表示するDOM要素 (オプション)
+       */
+      async function addItemsToList(
+        newItems,
+        currentItemsArray,
+        fileListElement,
+        removeCallback,
+        updateArrayCallback,
+        typeFilter,
+        isPdfPages = false,
+        previewAreaElement,
+      ) {
+        const validItems = newItems.filter((item) => typeFilter(item.type));
+        if (validItems.length !== newItems.length) {
+          showMessage(
+            "無効なファイルタイプが選択されました。正しい形式のファイルのみ選択してください。",
+            "error",
+          );
+          return;
+        }
+
+        let itemsToAdd = [];
+        if (isPdfPages) {
+          showMessage("PDFファイルを読み込み中...", "info");
+          for (const file of validItems) {
+            try {
+              const arrayBuffer = await file.arrayBuffer();
+              const pdfDoc = await PDFDocument.load(arrayBuffer);
+              const numPages = pdfDoc.getPageCount();
+
+              for (let i = 0; i < numPages; i++) {
+                const pageId = crypto.randomUUID(); // Unique ID for each page
+                itemsToAdd.push({
+                  originalPdfDoc: pdfDoc,
+                  pageIndex: i,
+                  id: pageId,
+                  fileName: file.name,
+                  pageNumber: i + 1, // 1-based for display
+                  type: "application/pdf", // Ensure type for preview
+                  originalFile: file, // Keep reference to original file for size/name
+                });
+              }
+            } catch (error) {
+              console.error(`Error loading PDF file ${file.name}:`, error);
+              showMessage(
+                `ファイル '${file.name}' の読み込み中にエラーが発生しました。ファイルが破損している可能性があります。`,
+                "error",
+              );
+            }
+          }
+        } else {
+          // 重複を避けるために、ファイル名とサイズでチェック
+          const uniqueNewItems = validItems.filter(
+            (newItem) =>
+              !currentItemsArray.some(
+                (existingItem) =>
+                  existingItem.name === newItem.name &&
+                  existingItem.size === newItem.size,
+              ),
+          );
+          itemsToAdd = uniqueNewItems;
+        }
+
+        const updatedItems = [...currentItemsArray, ...itemsToAdd];
+        updateArrayCallback(updatedItems); // 配列を更新
+        updateFileList(
+          updatedItems,
+          fileListElement,
+          removeCallback,
+          () => updatedItems,
+          updateArrayCallback,
+          previewAreaElement,
+        ); // リストを再描画
+        showMessage("ファイルの読み込みが完了しました。", "success");
+      }
+
+      function removeItemFromList(
+        index,
+        currentItemsArray,
+        fileListElement,
+        removeCallback,
+        updateArrayCallback,
+        previewAreaElement,
+      ) {
+        currentItemsArray.splice(index, 1);
+        updateArrayCallback(currentItemsArray); // 配列を更新
+        updateFileList(
+          currentItemsArray,
+          fileListElement,
+          removeCallback,
+          () => currentItemsArray,
+          updateArrayCallback,
+          previewAreaElement,
+        ); // リストを再描画
+      }
+
+      // 各機能のファイル操作ヘルパー
+      function addFilesToMergePdfs(newFiles) {
+        addItemsToList(
+          newFiles,
+          mergePdfsPages,
+          mergePdfsFileList,
+          removeFileFromMergePdfs,
+          (arr) => (mergePdfsPages = arr),
+          (type) => type === "application/pdf",
+          true,
+          mergePdfsPreviewArea,
+        );
+      }
+      function removeFileFromMergePdfs(index) {
+        removeItemFromList(
+          index,
+          mergePdfsPages,
+          mergePdfsFileList,
+          removeFileFromMergePdfs,
+          (arr) => (mergePdfsPages = arr),
+          mergePdfsPreviewArea,
+        );
+      }
+
+      function addFilesToMergePngs(newFiles) {
+        addItemsToList(
+          newFiles,
+          mergePngsFiles,
+          mergePngsFileList,
+          removeFileFromMergePngs,
+          (arr) => (mergePngsFiles = arr),
+          (type) => type === "image/png",
+          false,
+          mergePngsPreviewArea,
+        );
+      }
+      function removeFileFromMergePngs(index) {
+        removeItemFromList(
+          index,
+          mergePngsFiles,
+          mergePngsFileList,
+          removeFileFromMergePngs,
+          (arr) => (mergePngsFiles = arr),
+          mergePngsPreviewArea,
+        );
+      }
+
+      function addFilesToMergeJpgs(newFiles) {
+        addItemsToList(
+          newFiles,
+          mergeJpgsFiles,
+          mergeJpgsFileList,
+          removeFileFromMergeJpgs,
+          (arr) => (mergeJpgsFiles = arr),
+          (type) => type === "image/jpeg",
+          false,
+          mergeJpgsPreviewArea,
+        );
+      }
+      function removeFileFromMergeJpgs(index) {
+        removeItemFromList(
+          index,
+          mergeJpgsFiles,
+          mergeJpgsFileList,
+          removeFileFromMergeJpgs,
+          (arr) => (mergeJpgsFiles = arr),
+          mergeJpgsPreviewArea,
+        );
+      }
+
+      function addFileToSplitPdf(newFiles) {
+        if (newFiles.length > 1) {
+          showMessage(
+            "PDF分割機能では一度に１つのファイルのみ選択可能です。",
+            "error",
+          );
+          return;
+        }
+        const file = newFiles[0];
+        if (file && file.type === "application/pdf") {
+          splitPdfFile = file;
+          // 単一ファイルなので並べ替えは不要だが、形式を合わせる
+          // PDF分割機能ではプレビューエリアは不要なので、previewAreaElementを渡さない
+          updateFileList(
+            [splitPdfFile],
+            splitPdfFileList,
+            removeFileFromSplitPdf,
+            () => [splitPdfFile],
+            (arr) => (splitPdfFile = arr[0] || null),
+          );
+        } else {
+          showMessage("PDFファイルのみ選択してください。", "error");
+        }
+      }
+      function removeFileFromSplitPdf() {
+        splitPdfFile = null;
+        // PDF分割機能ではプレビューエリアは不要なので、previewAreaElementを渡さない
+        updateFileList(
+          [],
+          splitPdfFileList,
+          removeFileFromSplitPdf,
+          () => [],
+          (arr) => (splitPdfFile = arr[0] || null),
+        );
+      }
+
+      /**
+       * ドラッグ＆ドロップエリアのイベントリスナーを設定する
+       * @param {HTMLElement} dragArea - ドラッグエリアのDOM要素
+       * @param {HTMLInputElement} fileInput - 関連するファイル入力要素
+       * @param {Function} fileProcessor - ファイル処理関数 (e.g., addFilesToMergePdfs)
+       * @param {boolean} singleFile - 単一ファイルのみを許可するかどうか
+       */
+      function setupDragAndDrop(
+        dragArea,
+        fileInput,
+        fileProcessor,
+        singleFile = false,
+      ) {
+        dragArea.addEventListener("dragover", (event) => {
+          event.preventDefault();
+          dragArea.classList.add("active");
+        });
+
+        dragArea.addEventListener("dragleave", () => {
+          dragArea.classList.remove("active");
+        });
+
+        dragArea.addEventListener("drop", (event) => {
+          event.preventDefault();
+          dragArea.classList.remove("active");
+          const files = Array.from(event.dataTransfer.files);
+          if (singleFile && files.length > 1) {
+            showMessage(
+              "この機能では一度に１つのファイルのみ選択可能です。",
+              "error",
+            );
+            return;
+          }
+          fileProcessor(files);
+        });
+
+        fileInput.addEventListener("change", (event) => {
+          const files = Array.from(event.target.files);
+          fileProcessor(files);
+          event.target.value = ""; // 同じファイルを再度選択できるようにクリア
+        });
+      }
+
+      // --- 機能実装 ---
+
+      /**
+       * 複数のPDFファイルを１つのPDFファイルに結合する
+       */
+      async function combinePdfs() {
+        if (mergePdfsPages.length === 0) {
+          showMessage("結合するPDFページを選択してください。", "error");
+          return;
+        }
+        showMessage("PDFを結合中...", "info");
+        try {
+          const pdfDoc = await PDFDocument.create();
+          for (const pageObj of mergePdfsPages) {
+            const [copiedPage] = await pdfDoc.copyPages(
+              pageObj.originalPdfDoc,
+              [pageObj.pageIndex],
+            );
+            pdfDoc.addPage(copiedPage);
+          }
+          const pdfBytes = await pdfDoc.save();
+          saveAs(
+            new Blob([pdfBytes], { type: "application/pdf" }),
+            "結合されたPDF.pdf",
+          );
+          showMessage("PDFの結合が完了しました！", "success");
+          mergePdfsPages = []; // 処理後ファイルをクリア
+          updateFileList(
+            mergePdfsPages,
+            mergePdfsFileList,
+            removeFileFromMergePdfs,
+            () => mergePdfsPages,
+            (arr) => (mergePdfsPages = arr),
+            mergePdfsPreviewArea,
+          );
+        } catch (error) {
+          console.error("PDF結合エラー:", error);
+          showMessage(
+            "PDFの結合中にエラーが発生しました。ファイルが破損している可能性があります。",
+            "error",
+          );
+        }
+      }
+
+      /**
+       * 複数の画像ファイルを１つのPDFファイルに結合、変換する
+       * @param {File[]} files - 結合する画像ファイル
+       * @param {'png'|'jpg'} imageType - 画像の種類
+       */
+      async function combineImagesToPdf(files, imageType) {
+        if (files.length === 0) {
+          showMessage("結合する画像ファイルを選択してください。", "error");
+          return;
+        }
+        showMessage("画像をPDFに変換・結合中...", "info");
+        try {
+          const pdfDoc = await PDFDocument.create();
+          for (const file of files) {
+            const arrayBuffer = await file.arrayBuffer();
+            let image;
+            if (imageType === "png") {
+              image = await pdfDoc.embedPng(arrayBuffer);
             } else {
-                showMessage('PDFファイルのみ選択してください。', 'error');
+              image = await pdfDoc.embedJpg(arrayBuffer);
             }
-        }
-        function removeFileFromSplitPdf() {
-            splitPdfFile = null;
-            // PDF分割機能ではプレビューエリアは不要なので、previewAreaElementを渡さない
-            updateFileList([], splitPdfFileList, removeFileFromSplitPdf, () => [], (arr) => splitPdfFile = arr[0] || null);
-        }
 
+            const page = pdfDoc.addPage();
+            const { width, height } = page.getSize();
+            const imageDims = image.scale(1); // Get original dimensions
 
-        /**
-         * ドラッグ＆ドロップエリアのイベントリスナーを設定する
-         * @param {HTMLElement} dragArea - ドラッグエリアのDOM要素
-         * @param {HTMLInputElement} fileInput - 関連するファイル入力要素
-         * @param {Function} fileProcessor - ファイル処理関数 (e.g., addFilesToMergePdfs)
-         * @param {boolean} singleFile - 単一ファイルのみを許可するかどうか
-         */
-        function setupDragAndDrop(dragArea, fileInput, fileProcessor, singleFile = false) {
-            dragArea.addEventListener('dragover', (event) => {
-                event.preventDefault();
-                dragArea.classList.add('active');
+            // Calculate scale to fit image to page while maintaining aspect ratio
+            const scaleX = width / imageDims.width;
+            const scaleY = height / imageDims.height;
+            const scale = Math.min(scaleX, scaleY);
+
+            const scaledWidth = imageDims.width * scale;
+            const scaledHeight = imageDims.height * scale;
+
+            // Center the image on the page
+            const x = (width - scaledWidth) / 2;
+            const y = (height - scaledHeight) / 2;
+
+            page.drawImage(image, {
+              x: x,
+              y: y,
+              width: scaledWidth,
+              height: scaledHeight,
             });
-
-            dragArea.addEventListener('dragleave', () => {
-                dragArea.classList.remove('active');
-            });
-
-            dragArea.addEventListener('drop', (event) => {
-                event.preventDefault();
-                dragArea.classList.remove('active');
-                const files = Array.from(event.dataTransfer.files);
-                if (singleFile && files.length > 1) {
-                    showMessage('この機能では一度に１つのファイルのみ選択可能です。', 'error');
-                    return;
-                }
-                fileProcessor(files);
-            });
-
-            fileInput.addEventListener('change', (event) => {
-                const files = Array.from(event.target.files);
-                fileProcessor(files);
-                event.target.value = ''; // 同じファイルを再度選択できるようにクリア
-            });
-        }
-
-        // --- 機能実装 ---
-
-        /**
-         * 複数のPDFファイルを１つのPDFファイルに結合する
-         */
-        async function combinePdfs() {
-            if (mergePdfsPages.length === 0) {
-                showMessage('結合するPDFページを選択してください。', 'error');
-                return;
-            }
-            showMessage('PDFを結合中...', 'info');
-            try {
-                const pdfDoc = await PDFDocument.create();
-                for (const pageObj of mergePdfsPages) {
-                    const [copiedPage] = await pdfDoc.copyPages(pageObj.originalPdfDoc, [pageObj.pageIndex]);
-                    pdfDoc.addPage(copiedPage);
-                }
-                const pdfBytes = await pdfDoc.save();
-                saveAs(new Blob([pdfBytes], { type: 'application/pdf' }), '結合されたPDF.pdf');
-                showMessage('PDFの結合が完了しました！', 'success');
-                mergePdfsPages = []; // 処理後ファイルをクリア
-                updateFileList(mergePdfsPages, mergePdfsFileList, removeFileFromMergePdfs, () => mergePdfsPages, (arr) => mergePdfsPages = arr, mergePdfsPreviewArea);
-            } catch (error) {
-                console.error('PDF結合エラー:', error);
-                showMessage('PDFの結合中にエラーが発生しました。ファイルが破損している可能性があります。', 'error');
-            }
-        }
-
-        /**
-         * 複数の画像ファイルを１つのPDFファイルに結合、変換する
-         * @param {File[]} files - 結合する画像ファイル
-         * @param {'png'|'jpg'} imageType - 画像の種類
-         */
-        async function combineImagesToPdf(files, imageType) {
-            if (files.length === 0) {
-                showMessage('結合する画像ファイルを選択してください。', 'error');
-                return;
-            }
-            showMessage('画像をPDFに変換・結合中...', 'info');
-            try {
-                const pdfDoc = await PDFDocument.create();
-                for (const file of files) {
-                    const arrayBuffer = await file.arrayBuffer();
-                    let image;
-                    if (imageType === 'png') {
-                        image = await pdfDoc.embedPng(arrayBuffer);
-                    } else {
-                        image = await pdfDoc.embedJpg(arrayBuffer);
-                    }
-
-                    const page = pdfDoc.addPage();
-                    const { width, height } = page.getSize();
-                    const imageDims = image.scale(1); // Get original dimensions
-                    
-                    // Calculate scale to fit image to page while maintaining aspect ratio
-                    const scaleX = width / imageDims.width;
-                    const scaleY = height / imageDims.height;
-                    const scale = Math.min(scaleX, scaleY);
-
-                    const scaledWidth = imageDims.width * scale;
-                    const scaledHeight = imageDims.height * scale;
-
-                    // Center the image on the page
-                    const x = (width - scaledWidth) / 2;
-                    const y = (height - scaledHeight) / 2;
-
-                    page.drawImage(image, {
-                        x: x,
-                        y: y,
-                        width: scaledWidth,
-                        height: scaledHeight,
-                    });
-                }
-                const pdfBytes = await pdfDoc.save();
-                saveAs(new Blob([pdfBytes], { type: 'application/pdf' }), `結合された画像_${imageType.toUpperCase()}.pdf`);
-                showMessage('画像のPDF変換・結合が完了しました！', 'success');
-                if (imageType === 'png') {
-                    mergePngsFiles = [];
-                    updateFileList(mergePngsFiles, mergePngsFileList, removeFileFromMergePngs, () => mergePngsFiles, (arr) => mergePngsFiles = arr, mergePngsPreviewArea);
-                } else {
-                    mergeJpgsFiles = [];
-                    updateFileList(mergeJpgsFiles, mergeJpgsFileList, removeFileFromMergeJpgs, () => mergeJpgsFiles, (arr) => mergeJpgsFiles = arr, mergeJpgsPreviewArea);
-                }
-            } catch (error) {
-                console.error('画像PDF変換エラー:', error);
-                let errorMessage = '画像のPDF変換・結合中にエラーが発生しました。';
-                if (error.message && (error.message.includes('PNG') || error.message.includes('JPG'))) {
-                    errorMessage += `選択された${imageType.toUpperCase()}ファイルが有効な形式ではないか、破損しています。別のファイルを試してください。`;
-                } else {
-                    errorMessage += 'ファイル処理中に予期せぬエラーが発生しました。';
-                }
-                showMessage(errorMessage, 'error');
-            }
-        }
-
-        /**
-         * 複数のページがまとまっているPDFを１つずつ別々のPDFファイルにし、ZIP圧縮してダウンロードする
-         */
-        async function splitPdf() {
-            if (!splitPdfFile) {
-                showMessage('分割するPDFファイルを選択してください。', 'error');
-                return;
-            }
-            showMessage('PDFを分割し、ZIP圧縮中...', 'info');
-            try {
-                const arrayBuffer = await splitPdfFile.arrayBuffer();
-                const pdfDoc = await PDFDocument.load(arrayBuffer);
-                const numPages = pdfDoc.getPageCount();
-                const zip = new JSZip(); // JSZipを初期化
-
-                const originalFileName = splitPdfFile.name.replace(/\.pdf$/i, '');
-
-                for (let i = 0; i < numPages; i++) {
-                    const newPdfDoc = await PDFDocument.create();
-                    const [copiedPage] = await newPdfDoc.copyPages(pdfDoc, [i]);
-                    newPdfDoc.addPage(copiedPage);
-                    const pdfBytes = await newPdfDoc.save();
-                    // 各分割ページをPDFファイルとしてZIPに追加
-                    zip.file(`${originalFileName}_ページ${i + 1}.pdf`, pdfBytes);
-                }
-
-                // ZIPファイルを生成
-                const zipBlob = await zip.generateAsync({ type: "blob" });
-                saveAs(zipBlob, `${originalFileName}_分割されたPDF.zip`); // ZIPファイルをダウンロード
-
-                showMessage(`PDFの分割とZIP圧縮が完了しました！${numPages}個のファイルがZIPにまとめられました。`, 'success');
-                splitPdfFile = null; // 処理後ファイルをクリア
-                updateFileList([], splitPdfFileList, removeFileFromSplitPdf, () => [], (arr) => splitPdfFile = arr[0] || null);
-            } catch (error) {
-                console.error('PDF分割エラー:', error);
-                showMessage('PDFの分割中にエラーが発生しました。ファイルが破損している可能性があります。', 'error');
-            }
-        }
-
-        // --- イベントリスナーの設定 ---
-
-        // ホーム画面のボタン
-        mergePdfsBtn.addEventListener('click', () => {
-            showScreen(mergePdfsScreen);
-            mergePdfsPages = []; // 画面遷移時にファイルをリセット
-            updateFileList(mergePdfsPages, mergePdfsFileList, removeFileFromMergePdfs, () => mergePdfsPages, (arr) => mergePdfsPages = arr, mergePdfsPreviewArea);
-        });
-        mergePngsBtn.addEventListener('click', () => {
-            showScreen(mergePngsScreen);
+          }
+          const pdfBytes = await pdfDoc.save();
+          saveAs(
+            new Blob([pdfBytes], { type: "application/pdf" }),
+            `結合された画像_${imageType.toUpperCase()}.pdf`,
+          );
+          showMessage("画像のPDF変換・結合が完了しました！", "success");
+          if (imageType === "png") {
             mergePngsFiles = [];
-            updateFileList(mergePngsFiles, mergePngsFileList, removeFileFromMergePngs, () => mergePngsFiles, (arr) => mergePngsFiles = arr, mergePngsPreviewArea);
-        });
-        mergeJpgsBtn.addEventListener('click', () => {
-            showScreen(mergeJpgsScreen);
+            updateFileList(
+              mergePngsFiles,
+              mergePngsFileList,
+              removeFileFromMergePngs,
+              () => mergePngsFiles,
+              (arr) => (mergePngsFiles = arr),
+              mergePngsPreviewArea,
+            );
+          } else {
             mergeJpgsFiles = [];
-            updateFileList(mergeJpgsFiles, mergeJpgsFileList, removeFileFromMergeJpgs, () => mergeJpgsFiles, (arr) => mergeJpgsFiles = arr, mergeJpgsPreviewArea);
-        });
-        splitPdfBtn.addEventListener('click', () => {
-            showScreen(splitPdfScreen);
-            splitPdfFile = null;
-            updateFileList([], splitPdfFileList, removeFileFromSplitPdf, () => [], (arr) => splitPdfFile = arr[0] || null);
-        });
+            updateFileList(
+              mergeJpgsFiles,
+              mergeJpgsFileList,
+              removeFileFromMergeJpgs,
+              () => mergeJpgsFiles,
+              (arr) => (mergeJpgsFiles = arr),
+              mergeJpgsPreviewArea,
+            );
+          }
+        } catch (error) {
+          console.error("画像PDF変換エラー:", error);
+          let errorMessage = "画像のPDF変換・結合中にエラーが発生しました。";
+          if (
+            error.message &&
+            (error.message.includes("PNG") || error.message.includes("JPG"))
+          ) {
+            errorMessage += `選択された${imageType.toUpperCase()}ファイルが有効な形式ではないか、破損しています。別のファイルを試してください。`;
+          } else {
+            errorMessage += "ファイル処理中に予期せぬエラーが発生しました。";
+          }
+          showMessage(errorMessage, "error");
+        }
+      }
 
-        // 各機能のホームに戻るボタン
-        backToHomeMergePdfs.addEventListener('click', () => showScreen(homeScreen));
-        backToHomeMergePngs.addEventListener('click', () => showScreen(homeScreen));
-        backToHomeMergeJpgs.addEventListener('click', () => showScreen(homeScreen));
-        backToHomeSplitPdf.addEventListener('click', () => showScreen(homeScreen));
+      /**
+       * 複数のページがまとまっているPDFを１つずつ別々のPDFファイルにし、ZIP圧縮してダウンロードする
+       */
+      async function splitPdf() {
+        if (!splitPdfFile) {
+          showMessage("分割するPDFファイルを選択してください。", "error");
+          return;
+        }
+        showMessage("PDFを分割し、ZIP圧縮中...", "info");
+        try {
+          const arrayBuffer = await splitPdfFile.arrayBuffer();
+          const pdfDoc = await PDFDocument.load(arrayBuffer);
+          const numPages = pdfDoc.getPageCount();
+          const zip = new JSZip(); // JSZipを初期化
 
-        // ファイル入力とドラッグ＆ドロップの設定
-        setupDragAndDrop(mergePdfsDragArea, mergePdfsInput, addFilesToMergePdfs, false);
-        setupDragAndDrop(mergePngsDragArea, mergePngsInput, addFilesToMergePngs, false);
-        setupDragAndDrop(mergeJpgsDragArea, mergeJpgsInput, addFilesToMergeJpgs, false);
-        setupDragAndDrop(splitPdfDragArea, splitPdfInput, addFileToSplitPdf, true); // Split PDFは単一ファイル
+          const originalFileName = splitPdfFile.name.replace(/\.pdf$/i, "");
 
-        // 実行ボタン
-        executeMergePdfs.addEventListener('click', combinePdfs);
-        executeMergePngs.addEventListener('click', () => combineImagesToPdf(mergePngsFiles, 'png'));
-        executeMergeJpgs.addEventListener('click', () => combineImagesToPdf(mergeJpgsFiles, 'jpg'));
-        executeSplitPdf.addEventListener('click', splitPdf);
+          for (let i = 0; i < numPages; i++) {
+            const newPdfDoc = await PDFDocument.create();
+            const [copiedPage] = await newPdfDoc.copyPages(pdfDoc, [i]);
+            newPdfDoc.addPage(copiedPage);
+            const pdfBytes = await newPdfDoc.save();
+            // 各分割ページをPDFファイルとしてZIPに追加
+            zip.file(`${originalFileName}_ページ${i + 1}.pdf`, pdfBytes);
+          }
 
-        // 初期表示
+          // ZIPファイルを生成
+          const zipBlob = await zip.generateAsync({ type: "blob" });
+          saveAs(zipBlob, `${originalFileName}_分割されたPDF.zip`); // ZIPファイルをダウンロード
+
+          showMessage(
+            `PDFの分割とZIP圧縮が完了しました！${numPages}個のファイルがZIPにまとめられました。`,
+            "success",
+          );
+          splitPdfFile = null; // 処理後ファイルをクリア
+          updateFileList(
+            [],
+            splitPdfFileList,
+            removeFileFromSplitPdf,
+            () => [],
+            (arr) => (splitPdfFile = arr[0] || null),
+          );
+        } catch (error) {
+          console.error("PDF分割エラー:", error);
+          showMessage(
+            "PDFの分割中にエラーが発生しました。ファイルが破損している可能性があります。",
+            "error",
+          );
+        }
+      }
+
+      // --- イベントリスナーの設定 ---
+
+      // ホーム画面のボタン
+      mergePdfsBtn.addEventListener("click", () => {
+        showScreen(mergePdfsScreen);
+        mergePdfsPages = []; // 画面遷移時にファイルをリセット
+        updateFileList(
+          mergePdfsPages,
+          mergePdfsFileList,
+          removeFileFromMergePdfs,
+          () => mergePdfsPages,
+          (arr) => (mergePdfsPages = arr),
+          mergePdfsPreviewArea,
+        );
+      });
+      mergePngsBtn.addEventListener("click", () => {
+        showScreen(mergePngsScreen);
+        mergePngsFiles = [];
+        updateFileList(
+          mergePngsFiles,
+          mergePngsFileList,
+          removeFileFromMergePngs,
+          () => mergePngsFiles,
+          (arr) => (mergePngsFiles = arr),
+          mergePngsPreviewArea,
+        );
+      });
+      mergeJpgsBtn.addEventListener("click", () => {
+        showScreen(mergeJpgsScreen);
+        mergeJpgsFiles = [];
+        updateFileList(
+          mergeJpgsFiles,
+          mergeJpgsFileList,
+          removeFileFromMergeJpgs,
+          () => mergeJpgsFiles,
+          (arr) => (mergeJpgsFiles = arr),
+          mergeJpgsPreviewArea,
+        );
+      });
+      splitPdfBtn.addEventListener("click", () => {
+        showScreen(splitPdfScreen);
+        splitPdfFile = null;
+        updateFileList(
+          [],
+          splitPdfFileList,
+          removeFileFromSplitPdf,
+          () => [],
+          (arr) => (splitPdfFile = arr[0] || null),
+        );
+      });
+
+      // 各機能のホームに戻るボタン
+      backToHomeMergePdfs.addEventListener("click", () =>
+        showScreen(homeScreen),
+      );
+      backToHomeMergePngs.addEventListener("click", () =>
+        showScreen(homeScreen),
+      );
+      backToHomeMergeJpgs.addEventListener("click", () =>
+        showScreen(homeScreen),
+      );
+      backToHomeSplitPdf.addEventListener("click", () =>
+        showScreen(homeScreen),
+      );
+
+      // ファイル入力とドラッグ＆ドロップの設定
+      setupDragAndDrop(
+        mergePdfsDragArea,
+        mergePdfsInput,
+        addFilesToMergePdfs,
+        false,
+      );
+      setupDragAndDrop(
+        mergePngsDragArea,
+        mergePngsInput,
+        addFilesToMergePngs,
+        false,
+      );
+      setupDragAndDrop(
+        mergeJpgsDragArea,
+        mergeJpgsInput,
+        addFilesToMergeJpgs,
+        false,
+      );
+      setupDragAndDrop(
+        splitPdfDragArea,
+        splitPdfInput,
+        addFileToSplitPdf,
+        true,
+      ); // Split PDFは単一ファイル
+
+      // 実行ボタン
+      executeMergePdfs.addEventListener("click", combinePdfs);
+      executeMergePngs.addEventListener("click", () =>
+        combineImagesToPdf(mergePngsFiles, "png"),
+      );
+      executeMergeJpgs.addEventListener("click", () =>
+        combineImagesToPdf(mergeJpgsFiles, "jpg"),
+      );
+      executeSplitPdf.addEventListener("click", splitPdf);
+
+      // --- PDFカッター機能のボタン ---
+      cutPdfBtn.addEventListener("click", () => {
+        showScreen(cutPdfScreen);
+        cutterReset();
+      });
+      backToHomeCutPdf.addEventListener("click", () => {
+        cutterReset();
         showScreen(homeScreen);
+      });
+
+      // ===== PDFカッター ロジック =====
+      (function () {
+        const cutUploadArea = document.getElementById("cutPdfUploadArea");
+        const cutFileInput = document.getElementById("cutPdfInput");
+        const cutWorkspace = document.getElementById("cutPdfWorkspace");
+        const cutCanvas = document.getElementById("cutPdfCanvas");
+        const cutCtx = cutCanvas.getContext("2d", { willReadFrequently: true });
+        const cutPageWrap = document.getElementById("cutPageWrapper");
+        const cutSelBox = document.getElementById("cutSelectionBox");
+        const cutBtnPrev = document.getElementById("cutBtnPrev");
+        const cutBtnNext = document.getElementById("cutBtnNext");
+        const cutPageNumEl = document.getElementById("cutPageNum");
+        const cutPageCountEl = document.getElementById("cutPageCount");
+        const cutZoomInfoEl = document.getElementById("cutZoomInfo");
+        const cutStockListEl = document.getElementById("cutStockList");
+        const cutStockCountEl = document.getElementById("cutStockCount");
+        const cutBtnExport = document.getElementById("cutBtnExportAll");
+
+        let cutPdfDoc = null;
+        let cutPageNum = 1;
+        let cutScale = 1.5;
+        const CUT_OUTPUT_SCALE = 3;
+        let cutIsSelecting = false;
+        let cutStartX, cutStartY;
+        let cutCurrentSel = null;
+        let cutStockImages = [];
+
+        // Reset function (exposed globally)
+        window.cutterReset = function () {
+          cutPdfDoc = null;
+          cutPageNum = 1;
+          cutScale = 1.5;
+          cutCurrentSel = null;
+          cutIsSelecting = false;
+          cutStockImages = [];
+          cutFileInput.value = "";
+          cutUploadArea.classList.remove("hidden");
+          cutWorkspace.classList.add("hidden");
+          cutSelBox.classList.add("hidden");
+          cutCtx.clearRect(0, 0, cutCanvas.width, cutCanvas.height);
+          renderCutStockList();
+        };
+
+        // File upload
+        cutUploadArea.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          cutUploadArea.classList.add("active");
+        });
+        cutUploadArea.addEventListener("dragleave", () => {
+          cutUploadArea.classList.remove("active");
+        });
+        cutUploadArea.addEventListener("drop", (e) => {
+          e.preventDefault();
+          cutUploadArea.classList.remove("active");
+          if (e.dataTransfer.files.length > 0)
+            handleCutFile(e.dataTransfer.files[0]);
+        });
+        cutFileInput.addEventListener("change", (e) => {
+          if (e.target.files.length > 0) handleCutFile(e.target.files[0]);
+        });
+
+        function handleCutFile(file) {
+          if (file.type !== "application/pdf") {
+            showMessage("PDFファイルを選択してください。", "error");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            loadCutPDF(new Uint8Array(ev.target.result));
+          };
+          reader.readAsArrayBuffer(file);
+        }
+
+        async function loadCutPDF(data) {
+          try {
+            cutPdfDoc = await pdfjsLib.getDocument(data).promise;
+            cutPageNum = 1;
+            cutUploadArea.classList.add("hidden");
+            cutWorkspace.classList.remove("hidden");
+            cutPageCountEl.textContent = cutPdfDoc.numPages;
+            renderCutPage(cutPageNum);
+            showMessage(
+              "PDFを読み込みました。領域をドラッグで選択してください。",
+              "success",
+            );
+          } catch (err) {
+            console.error(err);
+            showMessage("PDFの読み込みに失敗しました。", "error");
+          }
+        }
+
+        async function renderCutPage(num) {
+          const page = await cutPdfDoc.getPage(num);
+          const viewport = page.getViewport({ scale: cutScale });
+          const dw = Math.floor(viewport.width);
+          const dh = Math.floor(viewport.height);
+          cutCanvas.width = dw * CUT_OUTPUT_SCALE;
+          cutCanvas.height = dh * CUT_OUTPUT_SCALE;
+          cutCanvas.style.width = dw + "px";
+          cutCanvas.style.height = dh + "px";
+          cutPageWrap.style.width = dw + "px";
+          cutPageWrap.style.height = dh + "px";
+          cutSelBox.classList.add("hidden");
+          cutCurrentSel = null;
+          const transform = [CUT_OUTPUT_SCALE, 0, 0, CUT_OUTPUT_SCALE, 0, 0];
+          await page.render({ canvasContext: cutCtx, transform, viewport })
+            .promise;
+          cutPageNumEl.textContent = num;
+          cutZoomInfoEl.textContent = Math.round((cutScale * 100) / 1.5) + "%";
+          cutBtnPrev.disabled = num <= 1;
+          cutBtnNext.disabled = num >= cutPdfDoc.numPages;
+        }
+
+        // Navigation & Zoom
+        cutBtnPrev.addEventListener("click", () => {
+          if (cutPageNum > 1) {
+            cutPageNum--;
+            renderCutPage(cutPageNum);
+          }
+        });
+        cutBtnNext.addEventListener("click", () => {
+          if (cutPageNum < cutPdfDoc.numPages) {
+            cutPageNum++;
+            renderCutPage(cutPageNum);
+          }
+        });
+        document
+          .getElementById("cutBtnZoomIn")
+          .addEventListener("click", () => {
+            if (cutScale < 4.0) {
+              cutScale += 0.25;
+              renderCutPage(cutPageNum);
+            }
+          });
+        document
+          .getElementById("cutBtnZoomOut")
+          .addEventListener("click", () => {
+            if (cutScale > 0.5) {
+              cutScale -= 0.25;
+              renderCutPage(cutPageNum);
+            }
+          });
+
+        // Selection logic
+        function getCutRelPos(e) {
+          const rect = cutPageWrap.getBoundingClientRect();
+          let cx, cy;
+          if (e.touches && e.touches.length > 0) {
+            cx = e.touches[0].clientX;
+            cy = e.touches[0].clientY;
+          } else {
+            cx = e.clientX;
+            cy = e.clientY;
+          }
+          return { x: cx - rect.left, y: cy - rect.top };
+        }
+
+        function cutStartSelect(e) {
+          if (e.type === "mousedown" && e.button !== 0) return;
+          cutIsSelecting = true;
+          const pos = getCutRelPos(e);
+          cutStartX = pos.x;
+          cutStartY = pos.y;
+          cutSelBox.style.left = cutStartX + "px";
+          cutSelBox.style.top = cutStartY + "px";
+          cutSelBox.style.width = "0px";
+          cutSelBox.style.height = "0px";
+          cutSelBox.classList.remove("hidden");
+        }
+
+        function cutMoveSelect(e) {
+          if (!cutIsSelecting) return;
+          if (e.type === "touchmove") e.preventDefault();
+          const pos = getCutRelPos(e);
+          const dW = parseFloat(cutPageWrap.style.width);
+          const dH = parseFloat(cutPageWrap.style.height);
+          const bx = Math.max(0, Math.min(pos.x, cutStartX));
+          const by = Math.max(0, Math.min(pos.y, cutStartY));
+          const bw = Math.min(Math.abs(pos.x - cutStartX), dW - bx);
+          const bh = Math.min(Math.abs(pos.y - cutStartY), dH - by);
+          cutSelBox.style.left = bx + "px";
+          cutSelBox.style.top = by + "px";
+          cutSelBox.style.width = bw + "px";
+          cutSelBox.style.height = bh + "px";
+          cutCurrentSel = { x: bx, y: by, w: bw, h: bh };
+        }
+
+        function cutEndSelect() {
+          cutIsSelecting = false;
+        }
+
+        cutPageWrap.addEventListener("mousedown", cutStartSelect);
+        cutPageWrap.addEventListener("touchstart", cutStartSelect, {
+          passive: false,
+        });
+        cutPageWrap.addEventListener("mousemove", cutMoveSelect);
+        cutPageWrap.addEventListener("touchmove", cutMoveSelect, {
+          passive: false,
+        });
+        window.addEventListener("mouseup", cutEndSelect);
+        window.addEventListener("touchend", cutEndSelect);
+
+        // Add to stock
+        document
+          .getElementById("cutBtnAddStock")
+          .addEventListener("click", () => {
+            if (
+              !cutCurrentSel ||
+              cutCurrentSel.w < 20 ||
+              cutCurrentSel.h < 20
+            ) {
+              showMessage(
+                "切り出したい領域をドラッグして選択してください。",
+                "error",
+              );
+              return;
+            }
+            const { x, y, w, h } = cutCurrentSel;
+            const tx = x * CUT_OUTPUT_SCALE,
+              ty = y * CUT_OUTPUT_SCALE;
+            const tw = w * CUT_OUTPUT_SCALE,
+              th = h * CUT_OUTPUT_SCALE;
+            const tmpC = document.createElement("canvas");
+            tmpC.width = tw;
+            tmpC.height = th;
+            const tmpCtx = tmpC.getContext("2d");
+            tmpCtx.imageSmoothingEnabled = true;
+            tmpCtx.imageSmoothingQuality = "high";
+            tmpCtx.drawImage(cutCanvas, tx, ty, tw, th, 0, 0, tw, th);
+            const imgData = tmpC.toDataURL("image/jpeg", 0.95);
+            cutStockImages.push({
+              id: Date.now(),
+              dataUrl: imgData,
+              pdfWidth: w,
+              pdfHeight: h,
+            });
+            cutSelBox.classList.add("hidden");
+            cutCurrentSel = null;
+            renderCutStockList();
+            showMessage("領域を切り出しリストに追加しました。", "success");
+          });
+
+        // Render stock list
+        function renderCutStockList() {
+          cutStockCountEl.textContent = cutStockImages.length;
+          cutBtnExport.disabled = cutStockImages.length === 0;
+          if (cutStockImages.length === 0) {
+            cutStockListEl.innerHTML =
+              '<div class="text-gray-400 text-sm italic w-full text-center">切り出された領域がここに並びます</div>';
+            return;
+          }
+          cutStockListEl.innerHTML = "";
+          cutStockImages.forEach((item, idx) => {
+            const div = document.createElement("div");
+            div.className = "cutter-stock-item";
+            const img = document.createElement("img");
+            img.src = item.dataUrl;
+            const badge = document.createElement("div");
+            badge.className = "cutter-stock-badge";
+            badge.textContent = idx + 1;
+            const del = document.createElement("button");
+            del.className = "cutter-stock-del";
+            del.textContent = "✕";
+            del.onclick = () => {
+              cutStockImages = cutStockImages.filter((i) => i.id !== item.id);
+              renderCutStockList();
+            };
+            div.appendChild(img);
+            div.appendChild(badge);
+            div.appendChild(del);
+            cutStockListEl.appendChild(div);
+          });
+          cutStockListEl.scrollLeft = cutStockListEl.scrollWidth;
+        }
+
+        // Export all stock to PDF
+        cutBtnExport.addEventListener("click", () => {
+          if (cutStockImages.length === 0) return;
+          const { jsPDF } = window.jspdf;
+          let pdf = null;
+          cutStockImages.forEach((item, idx) => {
+            const w = item.pdfWidth,
+              h = item.pdfHeight;
+            const orient = w > h ? "landscape" : "portrait";
+            if (idx === 0) {
+              pdf = new jsPDF({
+                orientation: orient,
+                unit: "px",
+                format: [w, h],
+              });
+            } else {
+              pdf.addPage([w, h], orient);
+              pdf.setPage(idx + 1);
+            }
+            pdf.addImage(item.dataUrl, "JPEG", 0, 0, w, h);
+          });
+          const ds = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+          const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, "");
+          pdf.save(`切り出し_${ds}_${ts}.pdf`);
+          showMessage("切り出し結果をPDFとして保存しました！", "success");
+        });
+      })();
+
+      // 初期表示
+      showScreen(homeScreen);
     </script>
-</body>
+  </body>
 </html>
